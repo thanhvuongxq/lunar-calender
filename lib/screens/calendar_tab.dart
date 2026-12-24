@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/glass_card.dart';
 
-class CalendarTab extends StatelessWidget {
+class CalendarTab extends StatefulWidget {
   final DateTime currentMonth;
   final DateTime selectedDate;
   final AppSettings settings;
@@ -15,7 +15,7 @@ class CalendarTab extends StatelessWidget {
   final Map<int, Map<String, String>> apiHolidaysByYear;
   final bool loadingApi;
   final ValueChanged<DateTime> onSelectDate;
-  final ValueChanged<int> onChangeMonth;
+  final ValueChanged<DateTime> onMonthChanged;
   final VoidCallback onGoToday;
   final VoidCallback onOpenWallpaper;
   final VoidCallback onOpenNotifications;
@@ -32,7 +32,7 @@ class CalendarTab extends StatelessWidget {
     required this.apiHolidaysByYear,
     required this.loadingApi,
     required this.onSelectDate,
-    required this.onChangeMonth,
+    required this.onMonthChanged,
     required this.onGoToday,
     required this.onOpenWallpaper,
     required this.onOpenNotifications,
@@ -40,22 +40,84 @@ class CalendarTab extends StatelessWidget {
     required this.onDeleteEvent,
   });
 
+  @override
+  State<CalendarTab> createState() => _CalendarTabState();
+}
+
+class _CalendarTabState extends State<CalendarTab> {
+  static const int _basePage = 1200;
+  late final DateTime _anchorMonth;
+  late final PageController _pageController;
+  bool _ignorePageCallback = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _anchorMonth = DateTime(now.year, now.month);
+    _pageController =
+        PageController(initialPage: _pageForMonth(widget.currentMonth));
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  int _pageForMonth(DateTime m) {
+    return _basePage +
+        (m.year - _anchorMonth.year) * 12 +
+        (m.month - _anchorMonth.month);
+  }
+
+  DateTime _monthForPage(int page) {
+    return DateTime(_anchorMonth.year, _anchorMonth.month + (page - _basePage));
+  }
+
+  @override
+  void didUpdateWidget(covariant CalendarTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentMonth.year != widget.currentMonth.year ||
+        oldWidget.currentMonth.month != widget.currentMonth.month) {
+      final targetPage = _pageForMonth(widget.currentMonth);
+      if (_pageController.hasClients &&
+          _pageController.page?.round() != targetPage) {
+        _ignorePageCallback = true;
+        _pageController
+            .animateToPage(
+          targetPage,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        )
+            .then((_) {
+          _ignorePageCallback = false;
+        });
+      }
+    }
+  }
+
   String? _holidayFor(DateTime date, LunarDate lunar) {
     final local = LunarHelper.getLocalHoliday(date, lunar);
-    final api = apiHolidaysByYear[date.year]?[StorageService.formatIso(date)];
+    final api =
+        widget.apiHolidaysByYear[date.year]?[StorageService.formatIso(date)];
     return local ?? api;
   }
 
   String? _specialDayReason(DateTime date, LunarDate lunar) {
     final holiday = _holidayFor(date, lunar);
     if (holiday != null) return holiday;
-    if (lunar.day == 1) return 'Mùng 1 tháng ${lunar.month}${lunar.isLeap ? ' nhuận' : ''} Âm lịch';
-    if (lunar.day == 15) return 'Rằm tháng ${lunar.month}${lunar.isLeap ? ' nhuận' : ''} Âm lịch';
+    if (lunar.day == 1) {
+      return 'Mùng 1 tháng ${lunar.month}${lunar.isLeap ? ' nhuận' : ''} Âm lịch';
+    }
+    if (lunar.day == 15) {
+      return 'Rằm tháng ${lunar.month}${lunar.isLeap ? ' nhuận' : ''} Âm lịch';
+    }
     return null;
   }
 
   void _openSearchSheet(BuildContext context) {
-    final isDark = settings.isDarkMode;
+    final isDark = widget.settings.isDarkMode;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -68,12 +130,12 @@ class CalendarTab extends StatelessWidget {
         return StatefulBuilder(
           builder: (ctx, setState) {
             final q = query.trim().toLowerCase();
-            final matchedEvents = events
+            final matchedEvents = widget.events
                 .where((e) =>
                     e.title.toLowerCase().contains(q) ||
                     e.location.toLowerCase().contains(q))
                 .toList();
-            final matchedTasks = tasks
+            final matchedTasks = widget.tasks
                 .where((t) => t.title.toLowerCase().contains(q))
                 .toList();
             final holidays =
@@ -122,7 +184,7 @@ class CalendarTab extends StatelessWidget {
                                       Text('${e.dateIso} • ${e.startTime}'),
                                   onTap: () {
                                     final parts = e.dateIso.split('-');
-                                    onSelectDate(DateTime(
+                                    widget.onSelectDate(DateTime(
                                       int.parse(parts[0]),
                                       int.parse(parts[1]),
                                       int.parse(parts[2]),
@@ -157,7 +219,7 @@ class CalendarTab extends StatelessWidget {
                                   subtitle: Text(
                                       '${h.date.day}/${h.date.month}/${h.date.year} • Âm ${h.lunar.day}/${h.lunar.month}'),
                                   onTap: () {
-                                    onSelectDate(h.date);
+                                    widget.onSelectDate(h.date);
                                     Navigator.pop(ctx);
                                   },
                                 )),
@@ -175,36 +237,165 @@ class CalendarTab extends StatelessWidget {
     );
   }
 
+  Widget _buildMonthGrid(DateTime month, Color textColor, Color subTextColor) {
+    final firstDay = DateTime(month.year, month.month, 1);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final startOffset = (firstDay.weekday - 1) % 7;
+    const totalCells = 42; // 6 hàng cố định để khi vuốt PageView không bị giật chiều cao
+    final now = DateTime.now();
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 7,
+        mainAxisSpacing: 3,
+        crossAxisSpacing: 4,
+        childAspectRatio: 0.96,
+      ),
+      itemCount: totalCells,
+      itemBuilder: (_, index) {
+        final dayOffset = index - startOffset;
+        final date = DateTime(month.year, month.month, 1 + dayOffset);
+        final inMonth = date.month == month.month;
+        final lunar =
+            LunarHelper.solarToLunar(date.day, date.month, date.year);
+        final iso = StorageService.formatIso(date);
+
+        final isSelected = date.year == widget.selectedDate.year &&
+            date.month == widget.selectedDate.month &&
+            date.day == widget.selectedDate.day;
+        final isToday = date.year == now.year &&
+            date.month == now.month &&
+            date.day == now.day;
+
+        final cellEvents = widget.events.where((e) => e.dateIso == iso).toList();
+        final holiday = _holidayFor(date, lunar);
+        final isSpecialDay =
+            holiday != null || lunar.day == 1 || lunar.day == 15;
+        final showGoldRing = widget.settings.showGoldHighlightForSpecialDays &&
+            inMonth &&
+            isSpecialDay &&
+            !isSelected;
+
+        return GestureDetector(
+          onTap: () => widget.onSelectDate(date),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppThemeHelper.accentPurple
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: isSelected
+                  ? null
+                  : (showGoldRing
+                      ? Border.all(
+                          color:
+                              AppThemeHelper.accentGold.withValues(alpha: 0.85),
+                          width: 1.25,
+                        )
+                      : (isToday
+                          ? Border.all(
+                              color: AppThemeHelper.accentPurple,
+                              width: 1.5,
+                            )
+                          : null)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${date.day}',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: !inMonth
+                        ? subTextColor.withValues(alpha: 0.32)
+                        : (isSelected
+                            ? Colors.white
+                            : (date.weekday == DateTime.sunday
+                                ? Colors.redAccent.shade200
+                                : textColor)),
+                  ),
+                ),
+                if (inMonth) ...[
+                  Text(
+                    lunar.shortLabel,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: isSelected
+                          ? Colors.white.withValues(alpha: 0.85)
+                          : (lunar.day == 1 || lunar.day == 15
+                              ? AppThemeHelper.accentGold
+                              : subTextColor),
+                    ),
+                  ),
+                  if (cellEvents.isNotEmpty || holiday != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1.5),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ...cellEvents.take(3).map(
+                                (e) => Container(
+                                  width: 4,
+                                  height: 4,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 1),
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? Colors.white : e.color,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          if (cellEvents.isEmpty && holiday != null)
+                            Container(
+                              width: 4,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppThemeHelper.accentGold,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = settings.isDarkMode;
+    final isDark = widget.settings.isDarkMode;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1C24);
     final subTextColor =
         isDark ? Colors.white.withValues(alpha: 0.68) : Colors.black54;
 
-    final firstDay = DateTime(currentMonth.year, currentMonth.month, 1);
-    final daysInMonth =
-        DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
-    final startOffset = (firstDay.weekday - 1) % 7;
-    final totalCells = ((startOffset + daysInMonth + 6) ~/ 7) * 7;
-
-    final midMonthLunar =
-        LunarHelper.solarToLunar(15, currentMonth.month, currentMonth.year);
+    final midMonthLunar = LunarHelper.solarToLunar(
+        15, widget.currentMonth.month, widget.currentMonth.year);
     final monthCanChi = LunarHelper.getCanChiYear(midMonthLunar.year);
 
-    final selectedLunar = LunarHelper.solarToLunar(
-        selectedDate.day, selectedDate.month, selectedDate.year);
-    final selectedIso = StorageService.formatIso(selectedDate);
-    final dayEvents = events.where((e) => e.dateIso == selectedIso).toList()
-      ..sort((a, b) => a.startTime.compareTo(b.startTime));
-    final specialReason = _specialDayReason(selectedDate, selectedLunar);
-    final now = DateTime.now();
+    final selectedLunar = LunarHelper.solarToLunar(widget.selectedDate.day,
+        widget.selectedDate.month, widget.selectedDate.year);
+    final selectedIso = StorageService.formatIso(widget.selectedDate);
+    final dayEvents =
+        widget.events.where((e) => e.dateIso == selectedIso).toList()
+          ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final specialReason =
+        _specialDayReason(widget.selectedDate, selectedLunar);
 
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          // Header gọn giống Hình 2, không bị đè chữ
+          // Header
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
             child: Row(
@@ -218,7 +409,7 @@ class CalendarTab extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              'Tháng ${currentMonth.month}, ${currentMonth.year}',
+                              'Tháng ${widget.currentMonth.month}, ${widget.currentMonth.year}',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 21,
@@ -227,7 +418,7 @@ class CalendarTab extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (loadingApi)
+                          if (widget.loadingApi)
                             const Padding(
                               padding: EdgeInsets.only(left: 6),
                               child: SizedBox(
@@ -249,7 +440,7 @@ class CalendarTab extends StatelessWidget {
                   ),
                 ),
                 GestureDetector(
-                  onTap: onGoToday,
+                  onTap: widget.onGoToday,
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
@@ -276,14 +467,14 @@ class CalendarTab extends StatelessWidget {
                   tooltip: 'Đổi hình nền / Giao diện',
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.image_outlined, color: textColor, size: 22),
-                  onPressed: onOpenWallpaper,
+                  onPressed: widget.onOpenWallpaper,
                 ),
                 IconButton(
                   tooltip: 'Thông báo',
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.notifications_none_rounded,
                       color: textColor, size: 22),
-                  onPressed: onOpenNotifications,
+                  onPressed: widget.onOpenNotifications,
                 ),
                 IconButton(
                   tooltip: 'Tìm kiếm',
@@ -295,212 +486,84 @@ class CalendarTab extends StatelessWidget {
             ),
           ),
 
-          // Calendar Glass Card — hỗ trợ vuốt trái/phải + nút < > thoáng ở trên
+          // Calendar Glass Card với PageView trượt ngang mượt
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: GestureDetector(
-              onHorizontalDragEnd: (details) {
-                final v = details.primaryVelocity ?? 0;
-                if (v < -250) {
-                  onChangeMonth(1); // Vuốt trái -> tháng sau
-                } else if (v > 250) {
-                  onChangeMonth(-1); // Vuốt phải -> tháng trước
-                }
-              },
-              child: GlassCard(
-                isDark: isDark,
-                borderRadius: 20,
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  children: [
-                    // Hàng điều hướng tháng gọn trong card
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                              minWidth: 32, minHeight: 28),
-                          icon: Icon(Icons.chevron_left,
-                              size: 20, color: subTextColor),
-                          onPressed: () => onChangeMonth(-1),
-                        ),
-                        Text(
-                          'Vuốt ngang để đổi tháng',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: subTextColor.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                              minWidth: 32, minHeight: 28),
-                          icon: Icon(Icons.chevron_right,
-                              size: 20, color: subTextColor),
-                          onPressed: () => onChangeMonth(1),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-                          .map((d) => Expanded(
-                                child: Center(
-                                  child: Text(
-                                    d,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: d == 'CN'
-                                          ? Colors.redAccent.shade200
-                                          : subTextColor,
-                                    ),
-                                  ),
-                                ),
-                              ))
-                          .toList(),
-                    ),
-                    const SizedBox(height: 6),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 7,
-                        mainAxisSpacing: 4,
-                        crossAxisSpacing: 4,
-                        childAspectRatio: 0.94,
+            child: GlassCard(
+              isDark: isDark,
+              borderRadius: 20,
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 26),
+                        icon: Icon(Icons.chevron_left,
+                            size: 20, color: subTextColor),
+                        onPressed: () => widget.onMonthChanged(DateTime(
+                            widget.currentMonth.year,
+                            widget.currentMonth.month - 1)),
                       ),
-                      itemCount: totalCells,
-                      itemBuilder: (_, index) {
-                        final dayOffset = index - startOffset;
-                        final date = DateTime(currentMonth.year,
-                            currentMonth.month, 1 + dayOffset);
-                        final inMonth = date.month == currentMonth.month;
-                        final lunar = LunarHelper.solarToLunar(
-                            date.day, date.month, date.year);
-                        final iso = StorageService.formatIso(date);
-
-                        final isSelected = date.year == selectedDate.year &&
-                            date.month == selectedDate.month &&
-                            date.day == selectedDate.day;
-                        final isToday = date.year == now.year &&
-                            date.month == now.month &&
-                            date.day == now.day;
-
-                        final cellEvents =
-                            events.where((e) => e.dateIso == iso).toList();
-                        final holiday = _holidayFor(date, lunar);
-                        final isSpecialDay = holiday != null ||
-                            lunar.day == 1 ||
-                            lunar.day == 15;
-                        final showGoldRing =
-                            settings.showGoldHighlightForSpecialDays &&
-                                inMonth &&
-                                isSpecialDay &&
-                                !isSelected;
-
-                        return GestureDetector(
-                          onTap: () => onSelectDate(date),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppThemeHelper.accentPurple
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              border: isSelected
-                                  ? null
-                                  : (showGoldRing
-                                      ? Border.all(
-                                          color: AppThemeHelper.accentGold
-                                              .withValues(alpha: 0.85),
-                                          width: 1.25,
-                                        )
-                                      : (isToday
-                                          ? Border.all(
-                                              color:
-                                                  AppThemeHelper.accentPurple,
-                                              width: 1.5,
-                                            )
-                                          : null)),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  '${date.day}',
+                      Text(
+                        'Vuốt ngang để chuyển tháng',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: subTextColor.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 26),
+                        icon: Icon(Icons.chevron_right,
+                            size: 20, color: subTextColor),
+                        onPressed: () => widget.onMonthChanged(DateTime(
+                            widget.currentMonth.year,
+                            widget.currentMonth.month + 1)),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+                        .map((d) => Expanded(
+                              child: Center(
+                                child: Text(
+                                  d,
                                   style: TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: !inMonth
-                                        ? subTextColor.withValues(alpha: 0.35)
-                                        : (isSelected
-                                            ? Colors.white
-                                            : (date.weekday == DateTime.sunday
-                                                ? Colors.redAccent.shade200
-                                                : textColor)),
+                                    color: d == 'CN'
+                                        ? Colors.redAccent.shade200
+                                        : subTextColor,
                                   ),
                                 ),
-                                if (inMonth) ...[
-                                  Text(
-                                    lunar.shortLabel,
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      color: isSelected
-                                          ? Colors.white
-                                              .withValues(alpha: 0.85)
-                                          : (lunar.day == 1 || lunar.day == 15
-                                              ? AppThemeHelper.accentGold
-                                              : subTextColor),
-                                    ),
-                                  ),
-                                  if (cellEvents.isNotEmpty || holiday != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          ...cellEvents.take(3).map(
-                                                (e) => Container(
-                                                  width: 4,
-                                                  height: 4,
-                                                  margin: const EdgeInsets
-                                                      .symmetric(horizontal: 1),
-                                                  decoration: BoxDecoration(
-                                                    color: isSelected
-                                                        ? Colors.white
-                                                        : e.color,
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                ),
-                                              ),
-                                          if (cellEvents.isEmpty &&
-                                              holiday != null)
-                                            Container(
-                                              width: 4,
-                                              height: 4,
-                                              decoration: BoxDecoration(
-                                                color: isSelected
-                                                    ? Colors.white
-                                                    : AppThemeHelper.accentGold,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        );
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 276,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      onPageChanged: (page) {
+                        if (_ignorePageCallback) return;
+                        widget.onMonthChanged(_monthForPage(page));
                       },
+                      itemBuilder: (_, page) => _buildMonthGrid(
+                        _monthForPage(page),
+                        textColor,
+                        subTextColor,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -517,7 +580,7 @@ class CalendarTab extends StatelessWidget {
                       children: [
                         TextSpan(
                           text:
-                              'Lịch trình ngày ${selectedDate.day}/${selectedDate.month} ',
+                              'Lịch trình ngày ${widget.selectedDate.day}/${widget.selectedDate.month} ',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         TextSpan(
@@ -551,7 +614,7 @@ class CalendarTab extends StatelessWidget {
                       dateIso: selectedIso,
                       isDark: isDark,
                     );
-                    if (created != null) onSaveEvent(created);
+                    if (created != null) widget.onSaveEvent(created);
                   },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
@@ -618,9 +681,9 @@ class CalendarTab extends StatelessWidget {
                         isDark: isDark,
                         existing: ev,
                       );
-                      if (edited != null) onSaveEvent(edited);
+                      if (edited != null) widget.onSaveEvent(edited);
                     },
-                    onLongPress: () => onDeleteEvent(ev.id),
+                    onLongPress: () => widget.onDeleteEvent(ev.id),
                     child: GlassCard(
                       isDark: isDark,
                       margin: const EdgeInsets.only(bottom: 10),

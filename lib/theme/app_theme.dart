@@ -60,6 +60,19 @@ class AppThemeHelper {
   static const Color accentPurple = Color(0xFF7C5CFC);
   static const Color accentGold = Color(0xFFE0A94E);
 
+  static String? resolveFontFamily(String key) {
+    switch (key) {
+      case 'serif':
+        return 'serif';
+      case 'monospace':
+        return 'monospace';
+      case 'cursive':
+        return 'cursive';
+      default:
+        return null;
+    }
+  }
+
   static Widget buildBackground(AppSettings settings) {
     if (!settings.isDarkMode) {
       return Container(

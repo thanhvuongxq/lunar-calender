@@ -15,36 +15,41 @@ class LichAmMediumWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        val data = HomeWidgetPlugin.getData(context)
-        val bgStyle = data.getString("widget_bg_style", "glass_dark")
-        val textCol = WidgetStyleHelper.textColor(data, bgStyle)
-        val accentCol = WidgetStyleHelper.accentColor(data)
-        val sc = WidgetStyleHelper.scale(data.getString("widget_font_scale", "medium"))
+        try {
+            val data = HomeWidgetPlugin.getData(context)
+            val bgStyle = data.getString("widget_bg_style", "glass_dark")
+            val snow = WidgetStyleHelper.isSnow(data)
+            val textCol = WidgetStyleHelper.textColor(data, bgStyle)
+            val accentCol = WidgetStyleHelper.accentColor(data)
+            val sc = WidgetStyleHelper.scale(data.getString("widget_font_scale", "medium"))
+            val layoutId = if (WidgetStyleHelper.isSerif(data)) R.layout.widget_medium_serif else R.layout.widget_medium
 
-        for (appWidgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_medium)
-            views.setInt(R.id.widget_root, "setBackgroundResource", WidgetStyleHelper.bgRes(bgStyle))
-            views.setTextViewText(R.id.tv_solar_day, data.getString("solar_day", "--"))
-            views.setTextViewText(R.id.tv_month_year, data.getString("solar_month_year", "Lịch Âm"))
-            views.setTextViewText(R.id.tv_lunar_short, data.getString("lunar_date_short", ""))
-            views.setTextViewText(R.id.tv_canchi, data.getString("lunar_canchi", ""))
-            views.setTextViewText(R.id.tv_event_1, data.getString("event_line_1", "Chạm để mở Lịch Âm"))
-            views.setTextViewText(R.id.tv_event_2, data.getString("event_line_2", ""))
+            for (appWidgetId in appWidgetIds) {
+                val views = RemoteViews(context.packageName, layoutId)
+                views.setInt(R.id.widget_root, "setBackgroundResource", WidgetStyleHelper.bgRes(bgStyle, snow))
+                val prefix = if (snow) "❄️ " else ""
+                views.setTextViewText(R.id.tv_solar_day, data.getString("solar_day", WidgetStyleHelper.fallbackDay()))
+                views.setTextViewText(R.id.tv_month_year, data.getString("solar_month_year", WidgetStyleHelper.fallbackMonthYear()))
+                views.setTextViewText(R.id.tv_lunar_short, data.getString("lunar_date_short", "Lịch Âm"))
+                views.setTextViewText(R.id.tv_canchi, prefix + (data.getString("lunar_canchi", "") ?: ""))
+                views.setTextViewText(R.id.tv_event_1, data.getString("event_line_1", "Chạm để mở Lịch Âm"))
+                views.setTextViewText(R.id.tv_event_2, data.getString("event_line_2", ""))
 
-            views.setTextColor(R.id.tv_solar_day, textCol)
-            views.setTextColor(R.id.tv_event_1, textCol)
-            views.setTextColor(R.id.tv_lunar_short, accentCol)
-            views.setTextColor(R.id.tv_canchi, accentCol)
-            views.setTextViewTextSize(R.id.tv_solar_day, TypedValue.COMPLEX_UNIT_SP, 32f * sc)
-            views.setTextViewTextSize(R.id.tv_event_1, TypedValue.COMPLEX_UNIT_SP, 13f * sc)
+                views.setTextColor(R.id.tv_solar_day, textCol)
+                views.setTextColor(R.id.tv_event_1, textCol)
+                views.setTextColor(R.id.tv_lunar_short, accentCol)
+                views.setTextColor(R.id.tv_canchi, accentCol)
+                views.setTextViewTextSize(R.id.tv_solar_day, TypedValue.COMPLEX_UNIT_SP, 32f * sc)
+                views.setTextViewTextSize(R.id.tv_event_1, TypedValue.COMPLEX_UNIT_SP, 13f * sc)
 
-            val intent = Intent(context, MainActivity::class.java)
-            val pendingIntent = PendingIntent.getActivity(
-                context, 1, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-        }
+                val intent = Intent(context, MainActivity::class.java)
+                val pendingIntent = PendingIntent.getActivity(
+                    context, 1, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+            }
+        } catch (_: Exception) {}
     }
 }

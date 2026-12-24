@@ -9,6 +9,11 @@ class WidgetService {
   static const String androidMediumProvider = 'LichAmMediumWidgetProvider';
   static const String androidLargeProvider = 'LichAmLargeWidgetProvider';
 
+  static String _toHexColor(int colorValue) {
+    final hex = (colorValue & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0');
+    return '#$hex';
+  }
+
   static Future<void> updateAllWidgets({
     required List<CalendarEvent> events,
     required List<TodoTask> tasks,
@@ -55,7 +60,8 @@ class WidgetService {
         HomeWidget.saveWidgetData(
             'solar_month_year', 'Tháng ${now.month}, ${now.year}'),
         HomeWidget.saveWidgetData('weekday_name', weekdayName),
-        HomeWidget.saveWidgetData('weekday_short', '$weekdayName • ${now.day} Th${now.month}'),
+        HomeWidget.saveWidgetData(
+            'weekday_short', '$weekdayName • ${now.day} Th${now.month}'),
         HomeWidget.saveWidgetData(
             'lunar_date_short', '${lunar.day}/${lunar.month} Âm lịch'),
         HomeWidget.saveWidgetData('lunar_canchi', 'Năm $canChi'),
@@ -64,9 +70,13 @@ class WidgetService {
         HomeWidget.saveWidgetData('event_line_2', line2),
         HomeWidget.saveWidgetData('event_line_3', line3),
         HomeWidget.saveWidgetData('widget_bg_style', style.bgStyle),
-        HomeWidget.saveWidgetData('widget_text_color', style.textColorValue),
-        HomeWidget.saveWidgetData('widget_accent_color', style.accentColorValue),
+        HomeWidget.saveWidgetData(
+            'widget_text_color_hex', _toHexColor(style.textColorValue)),
+        HomeWidget.saveWidgetData(
+            'widget_accent_color_hex', _toHexColor(style.accentColorValue)),
         HomeWidget.saveWidgetData('widget_font_scale', style.fontScale),
+        HomeWidget.saveWidgetData('widget_font_family', style.fontFamily),
+        HomeWidget.saveWidgetData('widget_snow_enabled', style.snowEnabled),
       ]);
 
       await HomeWidget.updateWidget(androidName: androidSmallProvider);

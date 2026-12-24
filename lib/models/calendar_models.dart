@@ -153,16 +153,20 @@ class CountdownItem {
 }
 
 class WidgetStyleSettings {
-  final String bgStyle; // 'glass_dark', 'oled_black', 'purple_night', 'light_glass'
+  final String bgStyle; // 'glass_dark', 'oled_black', 'purple_night', 'light_glass', 'christmas_snow'
   final int textColorValue;
   final int accentColorValue;
   final String fontScale; // 'small', 'medium', 'large'
+  final String fontFamily; // 'sans', 'serif', 'monospace', 'cursive'
+  final bool snowEnabled;
 
   const WidgetStyleSettings({
     this.bgStyle = 'glass_dark',
     this.textColorValue = 0xFFFFFFFF,
     this.accentColorValue = 0xFFE0A94E,
     this.fontScale = 'medium',
+    this.fontFamily = 'sans',
+    this.snowEnabled = true,
   });
 
   WidgetStyleSettings copyWith({
@@ -170,12 +174,16 @@ class WidgetStyleSettings {
     int? textColorValue,
     int? accentColorValue,
     String? fontScale,
+    String? fontFamily,
+    bool? snowEnabled,
   }) {
     return WidgetStyleSettings(
       bgStyle: bgStyle ?? this.bgStyle,
       textColorValue: textColorValue ?? this.textColorValue,
       accentColorValue: accentColorValue ?? this.accentColorValue,
       fontScale: fontScale ?? this.fontScale,
+      fontFamily: fontFamily ?? this.fontFamily,
+      snowEnabled: snowEnabled ?? this.snowEnabled,
     );
   }
 
@@ -184,6 +192,8 @@ class WidgetStyleSettings {
         'textColorValue': textColorValue,
         'accentColorValue': accentColorValue,
         'fontScale': fontScale,
+        'fontFamily': fontFamily,
+        'snowEnabled': snowEnabled,
       };
 
   factory WidgetStyleSettings.fromJson(Map<String, dynamic> json) =>
@@ -192,6 +202,8 @@ class WidgetStyleSettings {
         textColorValue: (json['textColorValue'] as int?) ?? 0xFFFFFFFF,
         accentColorValue: (json['accentColorValue'] as int?) ?? 0xFFE0A94E,
         fontScale: (json['fontScale'] as String?) ?? 'medium',
+        fontFamily: (json['fontFamily'] as String?) ?? 'sans',
+        snowEnabled: (json['snowEnabled'] as bool?) ?? true,
       );
 }
 
@@ -203,6 +215,8 @@ class AppSettings {
   final bool notifyHolidays;
   final bool showGoldHighlightForSpecialDays;
   final bool pinTetCountdown;
+  final bool enableSnowfall;
+  final String appFontFamily; // 'sans', 'serif', 'monospace', 'cursive'
 
   const AppSettings({
     this.isDarkMode = true,
@@ -212,6 +226,8 @@ class AppSettings {
     this.notifyHolidays = true,
     this.showGoldHighlightForSpecialDays = true,
     this.pinTetCountdown = true,
+    this.enableSnowfall = true,
+    this.appFontFamily = 'sans',
   });
 
   AppSettings copyWith({
@@ -223,6 +239,8 @@ class AppSettings {
     bool? notifyHolidays,
     bool? showGoldHighlightForSpecialDays,
     bool? pinTetCountdown,
+    bool? enableSnowfall,
+    String? appFontFamily,
   }) {
     return AppSettings(
       isDarkMode: isDarkMode ?? this.isDarkMode,
@@ -236,6 +254,8 @@ class AppSettings {
       showGoldHighlightForSpecialDays: showGoldHighlightForSpecialDays ??
           this.showGoldHighlightForSpecialDays,
       pinTetCountdown: pinTetCountdown ?? this.pinTetCountdown,
+      enableSnowfall: enableSnowfall ?? this.enableSnowfall,
+      appFontFamily: appFontFamily ?? this.appFontFamily,
     );
   }
 
@@ -247,6 +267,8 @@ class AppSettings {
         'notifyHolidays': notifyHolidays,
         'showGoldHighlightForSpecialDays': showGoldHighlightForSpecialDays,
         'pinTetCountdown': pinTetCountdown,
+        'enableSnowfall': enableSnowfall,
+        'appFontFamily': appFontFamily,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -259,5 +281,7 @@ class AppSettings {
         showGoldHighlightForSpecialDays:
             (json['showGoldHighlightForSpecialDays'] as bool?) ?? true,
         pinTetCountdown: (json['pinTetCountdown'] as bool?) ?? true,
+        enableSnowfall: (json['enableSnowfall'] as bool?) ?? true,
+        appFontFamily: (json['appFontFamily'] as String?) ?? 'sans',
       );
 }

@@ -10,6 +10,7 @@ import 'services/notification_service.dart';
 import 'services/storage_service.dart';
 import 'services/widget_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/snowfall_overlay.dart';
 import 'widgets/wallpaper_sheet.dart';
 
 void main() {
@@ -173,17 +174,24 @@ class _LichAmAppState extends State<LichAmApp> {
   @override
   Widget build(BuildContext context) {
     final isDark = _settings.isDarkMode;
+    final fontFamily = AppThemeHelper.resolveFontFamily(_settings.appFontFamily);
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Lịch Âm Việt Nam',
       theme: isDark
           ? ThemeData.dark().copyWith(
+              textTheme: ThemeData.dark().textTheme.apply(
+                    fontFamily: fontFamily,
+                  ),
               colorScheme: const ColorScheme.dark(
                 primary: AppThemeHelper.accentPurple,
               ),
             )
           : ThemeData.light().copyWith(
+              textTheme: ThemeData.light().textTheme.apply(
+                    fontFamily: fontFamily,
+                  ),
               colorScheme: const ColorScheme.light(
                 primary: AppThemeHelper.accentPurple,
               ),
@@ -194,6 +202,8 @@ class _LichAmAppState extends State<LichAmApp> {
           body: Stack(
             children: [
               Positioned.fill(child: AppThemeHelper.buildBackground(_settings)),
+              if (_settings.enableSnowfall)
+                const Positioned.fill(child: SnowfallOverlay()),
               IndexedStack(
                 index: _tabIndex,
                 children: [
@@ -212,12 +222,9 @@ class _LichAmAppState extends State<LichAmApp> {
                       });
                       _loadHolidaysForYear(d.year);
                     },
-                    onChangeMonth: (offset) {
-                      setState(() {
-                        _currentMonth = DateTime(
-                            _currentMonth.year, _currentMonth.month + offset);
-                      });
-                      _loadHolidaysForYear(_currentMonth.year);
+                    onMonthChanged: (m) {
+                      setState(() => _currentMonth = m);
+                      _loadHolidaysForYear(m.year);
                     },
                     onGoToday: () {
                       final now = DateTime.now();
