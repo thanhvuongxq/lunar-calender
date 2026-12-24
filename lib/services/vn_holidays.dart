@@ -57,6 +57,7 @@ class VnHolidays {
 
   static const String _tet = 'Nghỉ Tết Nguyên Đán';
   static const String _gioTo = 'Giỗ Tổ Hùng Vương';
+  static const String _thuongBinh = 'Ngày Tổ quốc tri ân (Thương binh - Liệt sĩ)';
   static const String _vanHoa = 'Ngày Văn hóa Việt Nam';
 
   /// Lịch nghỉ chính thức đã được công bố.
@@ -78,6 +79,7 @@ class VnHolidays {
     ],
     2026: [
       ('2026-01-01', 'Tết Dương lịch', _h),
+      ('2026-01-02', 'Nghỉ Tết Dương lịch (hoán đổi, làm bù T7 10/1)', _s),
       ('2026-02-16', _tet, _h),
       ('2026-02-17', _tet, _h),
       ('2026-02-18', _tet, _h),
@@ -105,6 +107,7 @@ class VnHolidays {
       ('2027-04-30', 'Giải phóng miền Nam', _h),
       ('2027-05-01', 'Quốc tế Lao động', _h),
       ('2027-05-03', 'Nghỉ bù Quốc tế Lao động', _c),
+      ('2027-07-27', _thuongBinh, _h),
       ('2027-09-02', 'Quốc khánh', _h),
       ('2027-09-03', 'Nghỉ lễ Quốc khánh', _h),
       ('2027-11-24', _vanHoa, _h),
@@ -118,6 +121,7 @@ class VnHolidays {
       '2025-04-26': 'Đi làm bù cho thứ Sáu 2/5 (nghỉ lễ 30/4 - 1/5)',
     },
     2026: {
+      '2026-01-10': 'Đi làm bù cho thứ Sáu 2/1 (nghỉ Tết Dương lịch)',
       '2026-08-22': 'Đi làm bù cho thứ Hai 31/8 (nghỉ lễ Quốc khánh)',
     },
   };
@@ -183,6 +187,7 @@ class VnHolidays {
         national.weekday == DateTime.sunday;
     holidays[DateTime(year, 9, adjacentAfter ? 3 : 1)] = 'Nghỉ lễ Quốc khánh';
 
+    if (year >= 2027) holidays[DateTime(year, 7, 27)] = _thuongBinh;
     if (year >= 2026) holidays[DateTime(year, 11, 24)] = _vanHoa;
 
     final result = <String, DayOffInfo>{

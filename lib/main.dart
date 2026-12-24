@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import 'models/calendar_models.dart';
 import 'screens/calendar_tab.dart';
 import 'screens/notifications_tab.dart';
@@ -9,6 +12,7 @@ import 'services/notification_service.dart';
 import 'services/storage_service.dart';
 import 'services/widget_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/event_dialog.dart';
 import 'widgets/snowfall_overlay.dart';
 import 'widgets/wallpaper_sheet.dart';
 
@@ -25,6 +29,8 @@ class LichAmApp extends StatefulWidget {
 }
 
 class _LichAmAppState extends State<LichAmApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+  StreamSubscription<Uri?>? _widgetClickSub;
   int _tabIndex = 0;
   DateTime _currentMonth =
       DateTime(DateTime.now().year, DateTime.now().month);
@@ -45,6 +51,7 @@ class _LichAmAppState extends State<LichAmApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _widgetClickSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -84,8 +91,51 @@ class _LichAmAppState extends State<LichAmApp> with WidgetsBindingObserver {
           await WidgetService.updateAllWidgets(
               events: events, tasks: tasks, style: widgetStyle);
         } catch (_) {}
+        if (Platform.isAndroid) {
+          try {
+            final initialUri =
+                await HomeWidget.initiallyLaunchedFromHomeWidget();
+            if (initialUri != null) _handleWidgetUri(initialUri);
+          } catch (_) {}
+          _widgetClickSub ??=
+              HomeWidget.widgetClicked.listen(_handleWidgetUri);
+        }
       });
     });
+  }
+
+  Future<void> _handleWidgetUri(Uri? uri) async {
+    if (uri == null || uri.scheme != 'licham' || !mounted) return;
+    final action = uri.path.replaceAll('/', '');
+    DateTime targetDate = DateTime.now();
+    final dateParam = uri.queryParameters['date'];
+    if (dateParam != null) {
+      final parsed = DateTime.tryParse(dateParam);
+      if (parsed != null) targetDate = parsed;
+    }
+    if (action == 'tasks') {
+      setState(() => _tabIndex = 1);
+      return;
+    }
+    setState(() {
+      _tabIndex = 0;
+      _selectedDate = targetDate;
+      _currentMonth = DateTime(targetDate.year, targetDate.month);
+    });
+    if (action == 'add_event') {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final ctx = _navKey.currentContext;
+        if (ctx == null || !mounted) return;
+        final created = await showEventEditorDialog(
+          context: ctx,
+          dateIso: StorageService.formatIso(targetDate),
+          isDark: _settings.isDarkMode,
+        );
+        if (created != null) {
+          await _saveEvent(created);
+        }
+      });
+    }
   }
 
   Future<void> _updateSettings(AppSettings updated) async {
@@ -178,6 +228,7 @@ class _LichAmAppState extends State<LichAmApp> with WidgetsBindingObserver {
     final fontFamily = AppThemeHelper.resolveFontFamily(_settings.appFontFamily);
 
     return MaterialApp(
+      navigatorKey: _navKey,
       debugShowCheckedModeBanner: false,
       title: 'Lịch Âm Việt Nam',
       theme: isDark

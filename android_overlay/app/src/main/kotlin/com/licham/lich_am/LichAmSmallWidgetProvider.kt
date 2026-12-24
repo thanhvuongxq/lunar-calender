@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -16,6 +17,7 @@ import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import org.json.JSONObject
 import java.util.Calendar
@@ -135,17 +137,12 @@ internal object WidgetStyleHelper {
         )
     }
 
-    /**
-     * Trả về bản đồ chuỗi cho ngày hôm nay. Ưu tiên dữ liệu đã tính trước trong
-     * `widget_days_json[YYYY-MM-DD]` để widget tự sang ngày mới đúng dù chưa mở app.
-     */
-    fun getTodayMap(data: SharedPreferences): Map<String, String> {
+    fun getDayMapForIso(data: SharedPreferences, iso: String): Map<String, String> {
         val result = mutableMapOf<String, String>()
         val raw = data.getString("widget_days_json", null)
         if (!raw.isNullOrEmpty()) {
             try {
                 val root = JSONObject(raw)
-                val iso = todayIso()
                 if (root.has(iso)) {
                     val obj = root.getJSONObject(iso)
                     val keys = obj.keys()
@@ -160,6 +157,13 @@ internal object WidgetStyleHelper {
         return result
     }
 
+    /**
+     * Trả về bản đồ chuỗi cho ngày hôm nay. Ưu tiên dữ liệu đã tính trước trong
+     * `widget_days_json[YYYY-MM-DD]` để widget tự sang ngày mới đúng dù chưa mở app.
+     */
+    fun getTodayMap(data: SharedPreferences): Map<String, String> =
+        getDayMapForIso(data, todayIso())
+
     fun str(dayMap: Map<String, String>, data: SharedPreferences, key: String, fallback: String): String {
         val v = dayMap[key]
         if (v != null) return v
@@ -170,6 +174,19 @@ internal object WidgetStyleHelper {
         val keyed = data.getString(todayMonthKey(), null)
         if (!keyed.isNullOrEmpty()) return keyed
         return data.getString("month_lunar_map", "") ?: ""
+    }
+
+    fun launchIntent(context: Context, path: String, dateIso: String? = null): PendingIntent {
+        val uriStr = if (!dateIso.isNullOrEmpty()) {
+            "licham://widget/$path?date=$dateIso"
+        } else {
+            "licham://widget/$path"
+        }
+        return HomeWidgetLaunchIntent.getActivity(
+            context,
+            MainActivity::class.java,
+            Uri.parse(uriStr)
+        )
     }
 
     fun fallbackDay(): String = Calendar.getInstance().get(Calendar.DAY_OF_MONTH).toString()
@@ -184,18 +201,48 @@ internal object WidgetStyleHelper {
         return "Tháng ${c.get(Calendar.MONTH) + 1}, ${c.get(Calendar.YEAR)}"
     }
 
+    private val SNOW_FRAME_IDS = intArrayOf(
+        R.id.iv_snow_0, R.id.iv_snow_1, R.id.iv_snow_2, R.id.iv_snow_3
+    )
+
     /**
-     * Khớp 1:1 với WidgetSnowPainter bên Flutter (tính theo đơn vị dp, nhân 2x cho nét).
+     * Gắn hiệu ứng tuyết rơi 4 khung hình bằng ViewFlipper (chạy gốc trên launcher Android,
+     * không tốn pin chạy dịch vụ nền) và giữ tổng dung lượng bitmap an toàn dưới giới hạn 1MB Binder.
      */
-    fun createSnowOverlayBitmap(wDp: Float, hDp: Float): Bitmap {
-        val density = 2f
+    fun applySnow(views: RemoteViews, snow: Boolean, wDp: Float, hDp: Float, density: Float) {
+        if (!snow) {
+            views.setViewVisibility(R.id.vf_snow_overlay, View.GONE)
+            return
+        }
+        views.setViewVisibility(R.id.vf_snow_overlay, View.VISIBLE)
+        val total = SNOW_FRAME_IDS.size
+        for (i in 0 until total) {
+            views.setImageViewBitmap(
+                SNOW_FRAME_IDS[i],
+                createSnowOverlayBitmap(wDp, hDp, i, total, density)
+            )
+        }
+    }
+
+    /**
+     * Khớp 1:1 với WidgetSnowPainter bên Flutter. Với các khung hình `frameIndex > 0`,
+     * bông tuyết và ngôi sao tuyết dịch xuống dưới (lặp mượt qua cạnh đáy lên đỉnh).
+     */
+    fun createSnowOverlayBitmap(
+        wDp: Float,
+        hDp: Float,
+        frameIndex: Int = 0,
+        totalFrames: Int = 1,
+        density: Float = 1f
+    ): Bitmap {
         val bmp = Bitmap.createBitmap(
-            (wDp * density).toInt(),
-            (hDp * density).toInt(),
+            max(1, (wDp * density).toInt()),
+            max(1, (hDp * density).toInt()),
             Bitmap.Config.ARGB_8888
         )
         val canvas = Canvas(bmp)
         canvas.scale(density, density)
+        val phase = if (totalFrames > 0) frameIndex.toFloat() / totalFrames.toFloat() else 0f
 
         val snow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(215, 240, 248, 255)
@@ -256,8 +303,8 @@ internal object WidgetStyleHelper {
             floatArrayOf(0.62f, 0.40f, 1.0f)
         )
         for (f in flakes) {
-            val cx = wDp * f[0]
-            val cy = hDp * f[1]
+            val cx = wDp * ((f[0] + sin(phase * Math.PI * 2.0 + f[1] * 6.0).toFloat() * 0.02f + 1f) % 1f)
+            val cy = hDp * ((f[1] + phase) % 1f)
             canvas.drawCircle(cx, cy, f[2] * 2.2f, glow)
             canvas.drawCircle(cx, cy, f[2], snow)
         }
@@ -269,7 +316,7 @@ internal object WidgetStyleHelper {
         )
         for (s in stars) {
             val cx = wDp * s[0]
-            val cy = hDp * s[1]
+            val cy = hDp * ((s[1] + phase * 0.5f) % 1f)
             val r = s[2]
             for (k in 0 until 3) {
                 val a = Math.PI / 3.0 * k + Math.PI / 2.0
@@ -292,7 +339,12 @@ internal object WidgetStyleHelper {
      * Khớp 1:1 với MiniCalendarPainter bên Flutter (flag: 0 thường, 1 đặc biệt,
      * 2 ngày nghỉ lễ/bù, 3 ngày đi làm bù).
      */
-    fun createMiniCalendarBitmap(font: String, textCol: Int, lunarMapRaw: String): Bitmap {
+    fun createMiniCalendarBitmap(
+        font: String,
+        textCol: Int,
+        lunarMapRaw: String,
+        selectedDay: Int = -1
+    ): Bitmap {
         val w = 390
         val h = 340
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -345,6 +397,11 @@ internal object WidgetStyleHelper {
             color = Color.parseColor("#FF7C5CFC")
             style = Paint.Style.FILL
         }
+        val todayBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FF7C5CFC")
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f
+        }
         val offBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#33EF5350")
             style = Paint.Style.FILL
@@ -387,23 +444,26 @@ internal object WidgetStyleHelper {
                 if (parts.size > 1) flag = parts[1].toIntOrNull() ?: 0
             }
 
+            val isSelected = (selectedDay > 0 && d == selectedDay) || (selectedDay <= 0 && d == today)
             val box = RectF(cx - 22f, cy - 22f, cx + 22f, cy + 22f)
-            if (d == today) {
+            if (isSelected) {
                 canvas.drawRoundRect(box, 10f, 10f, todayBgPaint)
+            } else if (d == today) {
+                canvas.drawRoundRect(box, 10f, 10f, todayBorderPaint)
             } else if (flag == 2) {
                 canvas.drawRoundRect(box, 10f, 10f, offBgPaint)
             } else if (flag == 1) {
                 canvas.drawRoundRect(box, 10f, 10f, goldBorderPaint)
             }
-            if (flag == 3 && d != today) {
+            if (flag == 3 && !isSelected) {
                 canvas.drawCircle(cx + 17f, cy - 17f, 3.5f, makeupDotPaint)
             }
 
-            val p = if (d == today) dayPaint else if (c == 6 || flag == 2) sunPaint else dayPaint
+            val p = if (isSelected) dayPaint else if (c == 6 || flag == 2) sunPaint else dayPaint
             canvas.drawText(d.toString(), cx, cy - 1f, p)
             if (lunarLabel.isNotEmpty()) {
                 val lp = when {
-                    d == today -> lunarPaint
+                    isSelected -> lunarPaint
                     flag == 2 -> redLunarPaint
                     flag == 1 -> goldLunarPaint
                     else -> lunarPaint
@@ -440,12 +500,7 @@ class LichAmSmallWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.tv_event_1, "setBackgroundResource", pillRes)
                 views.setInt(R.id.divider_line, "setBackgroundColor", WidgetStyleHelper.withAlpha(textCol, 0x26))
 
-                if (snow) {
-                    views.setViewVisibility(R.id.iv_snow_overlay, View.VISIBLE)
-                    views.setImageViewBitmap(R.id.iv_snow_overlay, WidgetStyleHelper.createSnowOverlayBitmap(168f, 168f))
-                } else {
-                    views.setViewVisibility(R.id.iv_snow_overlay, View.GONE)
-                }
+                WidgetStyleHelper.applySnow(views, snow, 168f, 168f, 0.7f)
 
                 views.setTextViewText(R.id.tv_solar_day, WidgetStyleHelper.str(dayMap, data, "solar_day", WidgetStyleHelper.fallbackDay()))
                 views.setTextViewText(R.id.tv_weekday, WidgetStyleHelper.str(dayMap, data, "weekday_short", WidgetStyleHelper.fallbackWeekday()))
@@ -468,12 +523,8 @@ class LichAmSmallWidgetProvider : AppWidgetProvider() {
                 views.setTextViewTextSize(R.id.tv_next_header, TypedValue.COMPLEX_UNIT_SP, 9.5f * sc)
                 views.setTextViewTextSize(R.id.tv_event_1, TypedValue.COMPLEX_UNIT_SP, 10.5f * sc)
 
-                val intent = Intent(context, MainActivity::class.java)
-                val pendingIntent = PendingIntent.getActivity(
-                    context, 0, intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
+                views.setOnClickPendingIntent(R.id.widget_root, WidgetStyleHelper.launchIntent(context, "today"))
+                views.setOnClickPendingIntent(R.id.tv_event_1, WidgetStyleHelper.launchIntent(context, "today"))
                 appWidgetManager.updateAppWidget(appWidgetId, views)
             }
         } catch (_: Exception) {}

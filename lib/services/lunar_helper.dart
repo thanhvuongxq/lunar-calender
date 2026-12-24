@@ -157,6 +157,7 @@ class LunarHelper {
       '30/4': 'Giải phóng miền Nam',
       '1/5': 'Quốc tế Lao động',
       '1/6': 'Quốc tế Thiếu nhi',
+      '27/7': 'Ngày Thương binh - Liệt sĩ',
       '2/9': 'Quốc khánh',
       '20/10': 'Phụ nữ Việt Nam',
       '20/11': 'Nhà giáo Việt Nam',

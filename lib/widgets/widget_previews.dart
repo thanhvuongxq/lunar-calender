@@ -288,9 +288,30 @@ class MediumWidgetPreview extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(data.weekdayName,
-                            maxLines: 1,
-                            style: look.ts(11, look.textA(0xE0), bold: true)),
+                        Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text('‹',
+                                  style:
+                                      look.ts(15, look.textA(0xB8), bold: true)),
+                            ),
+                            Expanded(
+                              child: Text(data.weekdayName,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: look.ts(10.5, look.textA(0xE0),
+                                      bold: true)),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Text('›',
+                                  style:
+                                      look.ts(15, look.textA(0xB8), bold: true)),
+                            ),
+                          ],
+                        ),
                         Text(data.solarDay,
                             style: look.ts(32, look.text, bold: true)),
                       ],
@@ -321,7 +342,19 @@ class MediumWidgetPreview extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: look.ts(12, look.text, bold: true)),
                       ),
-                      Text('📅  +', style: look.ts(12, look.textA(0xCC))),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        child: Text('📅', style: look.ts(12, look.textA(0xCC))),
+                      ),
+                      const SizedBox(width: 2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 1),
+                        decoration: look.pill,
+                        child:
+                            Text('+', style: look.ts(13, look.text, bold: true)),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 5),

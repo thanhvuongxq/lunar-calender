@@ -47,6 +47,7 @@
             android:label="Lịch Âm Vừa (4x2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.licham.lich_am.ACTION_SHIFT_DAY" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -60,6 +61,7 @@
             android:label="Lịch Âm Lớn (4x3)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.licham.lich_am.ACTION_SELECT_DAY" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

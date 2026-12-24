@@ -5,11 +5,37 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg">
 
-    <ImageView
-        android:id="@+id/iv_snow_overlay"
+    <ViewFlipper
+        android:id="@+id/vf_snow_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitXY" />
+        android:autoStart="true"
+        android:flipInterval="800">
+
+        <ImageView
+            android:id="@+id/iv_snow_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+    </ViewFlipper>
 
     <LinearLayout
         android:layout_width="match_parent"

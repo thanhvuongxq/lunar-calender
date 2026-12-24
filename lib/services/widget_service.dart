@@ -118,28 +118,65 @@ class WidgetService {
 
     final dayEvents = events.where((e) => e.dateIso == iso).toList()
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final upcomingEvents = events
+        .where((e) => e.dateIso.compareTo(iso) > 0)
+        .toList()
+      ..sort((a, b) {
+        final d = a.dateIso.compareTo(b.dateIso);
+        return d != 0 ? d : a.startTime.compareTo(b.startTime);
+      });
     final pendingTasks =
         tasks.where((t) => t.dateIso == iso && !t.isDone).toList();
 
+    String shortDate(String dateIso) {
+      final parts = dateIso.split('-');
+      if (parts.length == 3) return '${parts[2]}/${parts[1]}';
+      return dateIso;
+    }
+
     final ev1Time = dayEvents.isNotEmpty
         ? '${dayEvents[0].startTime} - ${dayEvents[0].endTime}'
-        : (tag ?? (holiday != null ? 'Hôm nay' : 'Lịch trình'));
+        : (tag ??
+            (holiday != null
+                ? 'Hôm nay'
+                : (upcomingEvents.isNotEmpty
+                    ? '${shortDate(upcomingEvents[0].dateIso)} • ${upcomingEvents[0].startTime}'
+                    : 'Lịch trình')));
     final ev1Title = dayEvents.isNotEmpty
         ? dayEvents[0].title
-        : (holiday ?? (makeup != null ? 'Ngày đi làm bù' : 'Chưa có sự kiện'));
+        : (holiday ??
+            (makeup != null
+                ? 'Ngày đi làm bù'
+                : (upcomingEvents.isNotEmpty
+                    ? upcomingEvents[0].title
+                    : 'Chưa có sự kiện')));
     final ev1Short = dayEvents.isNotEmpty
         ? '${dayEvents[0].startTime}: ${dayEvents[0].title}'
         : (holiday ??
-            (makeup != null ? 'Ngày đi làm bù' : 'Không có sự kiện'));
+            (makeup != null
+                ? 'Ngày đi làm bù'
+                : (upcomingEvents.isNotEmpty
+                    ? '${shortDate(upcomingEvents[0].dateIso)}: ${upcomingEvents[0].title}'
+                    : 'Không có sự kiện')));
+
+    final usedFirstUpcoming =
+        dayEvents.isEmpty && holiday == null && makeup == null && upcomingEvents.isNotEmpty;
+    final nextUp = usedFirstUpcoming
+        ? (upcomingEvents.length > 1 ? upcomingEvents[1] : null)
+        : (upcomingEvents.isNotEmpty ? upcomingEvents[0] : null);
 
     final ev2Time = dayEvents.length > 1
         ? '${dayEvents[1].startTime} - ${dayEvents[1].endTime}'
-        : (pendingTasks.isNotEmpty ? 'Công việc' : 'Ghi chú');
+        : (pendingTasks.isNotEmpty
+            ? 'Công việc'
+            : (nextUp != null
+                ? '${shortDate(nextUp.dateIso)} • ${nextUp.startTime}'
+                : 'Ghi chú'));
     final ev2Title = dayEvents.length > 1
         ? dayEvents[1].title
         : (pendingTasks.isNotEmpty
             ? pendingTasks.first.title
-            : 'Chạm để thêm sự kiện');
+            : (nextUp != null ? nextUp.title : 'Chạm để thêm sự kiện'));
 
     final ev3Time =
         dayEvents.length > 2 ? dayEvents[2].startTime : 'Công việc';
@@ -149,15 +186,31 @@ class WidgetService {
 
     final extra = dayEvents.length > 2
         ? '+${dayEvents.length - 2} sự kiện lúc ${dayEvents[2].startTime}'
-        : 'Còn ${pendingTasks.length} công việc hôm nay';
+        : (pendingTasks.isNotEmpty
+            ? 'Còn ${pendingTasks.length} công việc hôm nay'
+            : (upcomingEvents.isNotEmpty
+                ? '${upcomingEvents.length} sự kiện sắp tới'
+                : 'Còn 0 công việc hôm nay'));
 
     String nextHeader;
     if (dayEvents.isNotEmpty && holiday != null) {
       nextHeader = '${tag ?? 'Hôm nay'}: $holiday';
     } else if (dayEvents.isNotEmpty) {
       nextHeader = 'Sự kiện tiếp theo • ${dayEvents[0].startTime}';
+    } else if (upcomingEvents.isNotEmpty && holiday == null && makeup == null) {
+      nextHeader = 'Sắp tới • ${shortDate(upcomingEvents[0].dateIso)}';
     } else {
       nextHeader = 'Sự kiện tiếp theo';
+    }
+
+    String headerPrefix;
+    final todayNow = DateTime.now();
+    if (day.year == todayNow.year &&
+        day.month == todayNow.month &&
+        day.day == todayNow.day) {
+      headerPrefix = 'Hôm nay';
+    } else {
+      headerPrefix = weekdayName;
     }
 
     return WidgetDayData(
@@ -171,7 +224,7 @@ class WidgetService {
           '${lunar.day}/${lunar.month}${lunar.isLeap ? 'N' : ''} Âm lịch • $canChi',
       lunarCanChi: 'Năm $canChi',
       todayShortHeader:
-          'Hôm nay • ${day.day}/${day.month} (${lunar.day}/${lunar.month} Âm)${tag != null ? ' • $tag' : ''}',
+          '$headerPrefix • ${day.day}/${day.month} (${lunar.day}/${lunar.month} Âm)${tag != null ? ' • $tag' : ''}',
       nextHeader: nextHeader,
       ev1Time: ev1Time,
       ev1Title: ev1Title,
@@ -218,9 +271,14 @@ class WidgetService {
     final start = DateTime(now.year, now.month, now.day);
     final today = buildDay(start, events, tasks);
 
+    // Tính dữ liệu từ đầu tháng hiện tại đến 60 ngày sau để bấm chọn
+    // bất kỳ ngày nào trong tháng trên widget đều có đủ sự kiện/công việc.
+    final monthStart = DateTime(now.year, now.month, 1);
+    final end = DateTime(start.year, start.month, start.day + _daysAhead);
     final days = <String, Map<String, String>>{};
-    for (int i = 0; i < _daysAhead; i++) {
-      final d = DateTime(start.year, start.month, start.day + i);
+    for (var d = monthStart;
+        !d.isAfter(end);
+        d = DateTime(d.year, d.month, d.day + 1)) {
       days[StorageService.formatIso(d)] = buildDay(d, events, tasks).toJson();
     }
 

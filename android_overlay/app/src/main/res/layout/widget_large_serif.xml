@@ -5,11 +5,37 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg">
 
-    <ImageView
-        android:id="@+id/iv_snow_overlay"
+    <ViewFlipper
+        android:id="@+id/vf_snow_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitXY" />
+        android:autoStart="true"
+        android:flipInterval="800">
+
+        <ImageView
+            android:id="@+id/iv_snow_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_snow_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+    </ViewFlipper>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -40,13 +66,373 @@
                     android:textStyle="bold"
             android:fontFamily="serif" />
 
-                <ImageView
-                    android:id="@+id/iv_calendar_grid"
+                <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_marginTop="4dp"
-                    android:layout_weight="1"
-                    android:scaleType="fitCenter" />
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/iv_calendar_grid"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitXY" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="34"
+            android:fontFamily="serif" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="306"
+                            android:orientation="vertical">
+                            <LinearLayout
+                                android:id="@+id/day_row_0"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_0"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_1"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_2"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_3"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_4"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_5"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_6"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/day_row_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_7"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_8"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_9"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_10"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_11"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_12"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_13"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/day_row_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_14"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_15"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_16"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_17"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_18"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_19"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_20"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/day_row_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_21"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_22"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_23"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_24"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_25"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_26"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_27"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/day_row_4"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_28"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_29"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_30"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_31"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_32"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_33"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_34"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/day_row_5"
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/day_cell_35"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_36"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_37"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_38"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_39"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_40"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                                <TextView
+                                    android:id="@+id/day_cell_41"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:background="@android:color/transparent"
+            android:fontFamily="serif" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </FrameLayout>
             </LinearLayout>
 
             <!-- Bên phải: Hôm nay + 3 thẻ sự kiện 2 dòng -->
@@ -235,19 +621,45 @@
                 android:layout_weight="1"
             android:fontFamily="serif" />
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/btn_calendar_list"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/widget_pill_bg"
-                android:paddingStart="8dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="4dp"
-                android:text="📅  ≡"
-                android:textColor="#E0FFFFFF"
-                android:textSize="10.5sp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="2dp">
+
+                <TextView
+                    android:id="@+id/btn_open_calendar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="2dp"
+                    android:text="📅"
+                    android:textColor="#E0FFFFFF"
+                    android:textSize="10.5sp"
             android:fontFamily="serif" />
+
+                <TextView
+                    android:id="@+id/btn_open_tasks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="2dp"
+                    android:text="≡"
+                    android:textColor="#E0FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+            android:fontFamily="serif" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
