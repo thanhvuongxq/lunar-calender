@@ -53,8 +53,17 @@ class _LichAmAppState extends State<LichAmApp> {
       _tasks = tasks;
     });
     _loadHolidaysForYear(_currentMonth.year);
-    NotificationService.rescheduleAll(events: events, settings: settings);
-    WidgetService.updateAllWidgets(events: events, tasks: tasks);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 600), () async {
+        try {
+          await NotificationService.rescheduleAll(
+              events: events, settings: settings);
+        } catch (_) {}
+        try {
+          await WidgetService.updateAllWidgets(events: events, tasks: tasks);
+        } catch (_) {}
+      });
+    });
   }
 
   Future<void> _loadHolidaysForYear(int year) async {

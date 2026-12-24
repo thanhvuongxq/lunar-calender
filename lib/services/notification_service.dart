@@ -11,23 +11,26 @@ class NotificationService {
 
   static Future<void> init() async {
     if (_initialized) return;
-    tz.initializeTimeZones();
     try {
-      tz.setLocalLocation(tz.getLocation('Asia/Ho_Chi_Minh'));
-    } catch (_) {}
+      tz.initializeTimeZones();
+      try {
+        tz.setLocalLocation(tz.getLocation('Asia/Ho_Chi_Minh'));
+      } catch (_) {}
 
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidSettings);
-    await _plugin.initialize(initSettings);
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      const initSettings = InitializationSettings(android: androidSettings);
+      await _plugin.initialize(initSettings);
 
-    // Xin quyền thông báo trên Android 13+
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
 
-    _initialized = true;
+      _initialized = true;
+    } catch (_) {
+      // Không để lỗi khởi tạo notification làm crash app
+    }
   }
 
   static Future<void> showInstantNotification({
@@ -56,8 +59,10 @@ class NotificationService {
     required List<CalendarEvent> events,
     required AppSettings settings,
   }) async {
-    await init();
-    await _plugin.cancelAll();
+    try {
+      await init();
+      if (!_initialized) return;
+      await _plugin.cancelAll();
 
     const eventDetails = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -152,5 +157,6 @@ class NotificationService {
         }
       }
     }
+    } catch (_) {}
   }
 }
