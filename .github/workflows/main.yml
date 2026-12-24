@@ -2,7 +2,7 @@ name: Build Flutter APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -10,17 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        run: |
-          git init --object-format=sha256
-          git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-          git fetch --depth 1 origin main
-          git checkout FETCH_HEAD
+        uses: actions/checkout@v4
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -37,16 +33,7 @@ jobs:
         run: |
           if [ -f assets/icon.png ]; then
             python3 -m pip install -q pillow
-            python3 - << 'EOF'
-            from PIL import Image
-            from pathlib import Path
-            img = Image.open('assets/icon.png').convert('RGBA')
-            sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
-            for dpi, s in sizes.items():
-                out = Path(f'android/app/src/main/res/mipmap-{dpi}')
-                out.mkdir(parents=True, exist_ok=True)
-                img.resize((s, s), Image.Resampling.LANCZOS).save(out / 'ic_launcher.png')
-            EOF
+            python3 -c "from PIL import Image; from pathlib import Path; img = Image.open('assets/icon.png').convert('RGBA'); [(Path(f'android/app/src/main/res/mipmap-{d}').mkdir(parents=True, exist_ok=True), img.resize((s, s), Image.Resampling.LANCZOS).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher.png')) for d, s in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items()]"
           fi
 
       - name: Enable core library desugaring and disable R8 minify
@@ -79,7 +66,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Build APK
         run: flutter build apk --release
