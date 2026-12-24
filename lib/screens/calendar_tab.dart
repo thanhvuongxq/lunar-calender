@@ -556,22 +556,30 @@ class _CalendarTabState extends State<CalendarTab> {
                         .toList(),
                   ),
                   const SizedBox(height: 4),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    height: _rowsForMonth(widget.currentMonth) * 46.0,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      onPageChanged: (page) {
-                        if (_ignorePageCallback) return;
-                        widget.onMonthChanged(_monthForPage(page));
-                      },
-                      itemBuilder: (_, page) => _buildMonthGrid(
-                        _monthForPage(page),
-                        textColor,
-                        subTextColor,
-                      ),
-                    ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cellW = (constraints.maxWidth - 24) / 7;
+                      final cellH = cellW / 0.96;
+                      final rows = _rowsForMonth(widget.currentMonth);
+                      final exactH = rows * cellH + (rows - 1) * 3.0 + 4.0;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        height: exactH,
+                        child: PageView.builder(
+                          controller: _pageController,
+                          onPageChanged: (page) {
+                            if (_ignorePageCallback) return;
+                            widget.onMonthChanged(_monthForPage(page));
+                          },
+                          itemBuilder: (_, page) => _buildMonthGrid(
+                            _monthForPage(page),
+                            textColor,
+                            subTextColor,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

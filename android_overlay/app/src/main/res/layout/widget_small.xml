@@ -14,9 +14,9 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="11dp">
 
         <TextView
             android:id="@+id/tv_weekday"
@@ -29,7 +29,7 @@
             android:paddingBottom="3dp"
             android:text="Hôm nay"
             android:textColor="#FFFFFF"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
         <TextView
@@ -39,7 +39,7 @@
             android:layout_marginTop="2dp"
             android:text="--"
             android:textColor="#FFFFFF"
-            android:textSize="36sp"
+            android:textSize="34sp"
             android:textStyle="bold" />
 
         <TextView
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:text="Lịch Âm"
             android:textColor="#FFE0A94E"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
 
         <TextView
@@ -57,22 +57,40 @@
             android:layout_height="wrap_content"
             android:text=""
             android:textColor="#B8FFFFFF"
-            android:textSize="10sp" />
+            android:textSize="10sp"
+            android:textStyle="italic" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="6dp"
+            android:background="#26FFFFFF" />
+
+        <TextView
+            android:id="@+id/tv_next_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Sự kiện tiếp theo"
+            android:textColor="#CCFFFFFF"
+            android:textSize="9.5sp" />
 
         <TextView
             android:id="@+id/tv_event_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:background="@drawable/widget_pill_bg"
             android:ellipsize="end"
             android:maxLines="1"
-            android:paddingStart="10dp"
-            android:paddingTop="5dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="5dp"
+            android:paddingStart="9dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="4dp"
             android:text="• Chạm để mở Lịch Âm"
             android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            android:textSize="10.5sp" />
     </LinearLayout>
 </FrameLayout>

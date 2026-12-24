@@ -98,37 +98,33 @@ internal object WidgetStyleHelper {
             style = Paint.Style.FILL
         }
 
-        // Mũ tuyết góc trên trái
         val topLeft = Path().apply {
-            moveTo(0f, 36f)
-            quadTo(0f, 0f, 38f, 0f)
+            moveTo(0f, 34f)
+            quadTo(0f, 0f, 36f, 0f)
             lineTo(width * 0.34f, 0f)
-            cubicTo(width * 0.28f, 16f, 34f, 12f, 12f, 34f)
+            cubicTo(width * 0.28f, 15f, 32f, 11f, 10f, 32f)
             close()
         }
         canvas.drawPath(topLeft, snowPaint)
 
-        // Mũ tuyết góc trên phải
         val topRight = Path().apply {
             moveTo(width * 0.68f, 0f)
-            lineTo(width - 36f, 0f)
-            quadTo(width.toFloat(), 0f, width.toFloat(), 36f)
-            cubicTo(width - 14f, 22f, width * 0.78f, 18f, width * 0.68f, 0f)
+            lineTo(width - 34f, 0f)
+            quadTo(width.toFloat(), 0f, width.toFloat(), 34f)
+            cubicTo(width - 14f, 20f, width * 0.78f, 16f, width * 0.68f, 0f)
             close()
         }
         canvas.drawPath(topRight, snowPaint)
 
-        // Mũ tuyết góc dưới phải
         val bottomRight = Path().apply {
             moveTo(width * 0.65f, height.toFloat())
-            lineTo(width - 32f, height.toFloat())
-            quadTo(width.toFloat(), height.toFloat(), width.toFloat(), height - 32f)
-            cubicTo(width - 18f, height - 14f, width * 0.76f, height - 14f, width * 0.65f, height.toFloat())
+            lineTo(width - 30f, height.toFloat())
+            quadTo(width.toFloat(), height.toFloat(), width.toFloat(), height - 30f)
+            cubicTo(width - 16f, height - 13f, width * 0.76f, height - 13f, width * 0.65f, height.toFloat())
             close()
         }
         canvas.drawPath(bottomRight, snowPaint)
 
-        // Bông tuyết & ánh sao rải rác
         val flakes = arrayOf(
             floatArrayOf(0.12f, 0.22f, 3.5f),
             floatArrayOf(0.86f, 0.16f, 4.2f),
@@ -148,9 +144,9 @@ internal object WidgetStyleHelper {
         return bmp
     }
 
-    fun createMiniCalendarBitmap(isSerif: Boolean, textCol: Int): Bitmap {
-        val w = 360
-        val h = 300
+    fun createMiniCalendarBitmap(isSerif: Boolean, textCol: Int, lunarMapRaw: String): Bitmap {
+        val w = 390
+        val h = 340
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
 
@@ -160,10 +156,12 @@ internal object WidgetStyleHelper {
         val year = cal.get(Calendar.YEAR)
 
         val first = Calendar.getInstance().apply { set(year, month, 1) }
-        val dow = first.get(Calendar.DAY_OF_WEEK) // Sun=1..Sat=7
-        val startOffset = (dow + 5) % 7 // Mon=0..Sun=6
+        val dow = first.get(Calendar.DAY_OF_WEEK)
+        val startOffset = (dow + 5) % 7
         val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val rows = (startOffset + daysInMonth + 6) / 7
+
+        val lunarEntries = if (lunarMapRaw.isNotEmpty()) lunarMapRaw.split(",") else emptyList()
 
         val tf = if (isSerif) Typeface.SERIF else Typeface.SANS_SERIF
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -174,9 +172,18 @@ internal object WidgetStyleHelper {
         }
         val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textCol
-            textSize = 22f
+            textSize = 21f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(tf, Typeface.BOLD)
+        }
+        val lunarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(165, Color.red(textCol), Color.green(textCol), Color.blue(textCol))
+            textSize = 13.5f
+            textAlign = Paint.Align.CENTER
+            typeface = tf
+        }
+        val goldLunarPaint = Paint(lunarPaint).apply {
+            color = Color.parseColor("#FFE0A94E")
         }
         val sunPaint = Paint(dayPaint).apply {
             color = Color.parseColor("#FFEF7A7A")
@@ -185,14 +192,19 @@ internal object WidgetStyleHelper {
             color = Color.parseColor("#FF7C5CFC")
             style = Paint.Style.FILL
         }
+        val goldBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#CCE0A94E")
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+        }
 
         val colW = w / 7f
         val headers = arrayOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
         for (i in 0 until 7) {
-            canvas.drawText(headers[i], colW * i + colW / 2f, 24f, headerPaint)
+            canvas.drawText(headers[i], colW * i + colW / 2f, 22f, headerPaint)
         }
 
-        val startY = 36f
+        val startY = 34f
         val rowH = (h - startY) / rows.toFloat()
         for (d in 1..daysInMonth) {
             val idx = startOffset + d - 1
@@ -201,12 +213,27 @@ internal object WidgetStyleHelper {
             val cx = colW * c + colW / 2f
             val cy = startY + rowH * r + rowH / 2f
 
-            if (d == today) {
-                val box = RectF(cx - 19f, cy - 19f, cx + 19f, cy + 19f)
-                canvas.drawRoundRect(box, 10f, 10f, todayBgPaint)
+            var lunarLabel = ""
+            var isSpecial = false
+            if (d - 1 < lunarEntries.size) {
+                val parts = lunarEntries[d - 1].split(":")
+                if (parts.isNotEmpty()) lunarLabel = parts[0]
+                if (parts.size > 1) isSpecial = parts[1] == "1"
             }
+
+            val box = RectF(cx - 22f, cy - 22f, cx + 22f, cy + 22f)
+            if (d == today) {
+                canvas.drawRoundRect(box, 10f, 10f, todayBgPaint)
+            } else if (isSpecial) {
+                canvas.drawRoundRect(box, 10f, 10f, goldBorderPaint)
+            }
+
             val p = if (d == today) dayPaint else if (c == 6) sunPaint else dayPaint
-            canvas.drawText(d.toString(), cx, cy + 8f, p)
+            canvas.drawText(d.toString(), cx, cy - 1f, p)
+            if (lunarLabel.isNotEmpty()) {
+                val lp = if (isSpecial && d != today) goldLunarPaint else lunarPaint
+                canvas.drawText(lunarLabel, cx, cy + 16f, lp)
+            }
         }
         return bmp
     }
@@ -241,14 +268,15 @@ class LichAmSmallWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.tv_weekday, data.getString("weekday_short", WidgetStyleHelper.fallbackWeekday()))
                 views.setTextViewText(R.id.tv_lunar_short, data.getString("lunar_date_short", "Lịch Âm"))
                 views.setTextViewText(R.id.tv_canchi, data.getString("lunar_canchi", ""))
-                views.setTextViewText(R.id.tv_event_1, "• " + (data.getString("event_line_1", "Chạm để mở Lịch Âm") ?: ""))
+                views.setTextViewText(R.id.tv_next_header, data.getString("next_event_header", "Sự kiện tiếp theo"))
+                views.setTextViewText(R.id.tv_event_1, "• " + (data.getString("event_1_short", "Chạm để mở Lịch Âm") ?: ""))
 
                 views.setTextColor(R.id.tv_solar_day, textCol)
                 views.setTextColor(R.id.tv_weekday, textCol)
                 views.setTextColor(R.id.tv_event_1, textCol)
                 views.setTextColor(R.id.tv_lunar_short, accentCol)
-                views.setTextViewTextSize(R.id.tv_solar_day, TypedValue.COMPLEX_UNIT_SP, 36f * sc)
-                views.setTextViewTextSize(R.id.tv_lunar_short, TypedValue.COMPLEX_UNIT_SP, 12f * sc)
+                views.setTextViewTextSize(R.id.tv_solar_day, TypedValue.COMPLEX_UNIT_SP, 34f * sc)
+                views.setTextViewTextSize(R.id.tv_lunar_short, TypedValue.COMPLEX_UNIT_SP, 11.5f * sc)
 
                 val intent = Intent(context, MainActivity::class.java)
                 val pendingIntent = PendingIntent.getActivity(

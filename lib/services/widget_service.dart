@@ -42,17 +42,49 @@ class WidgetService {
     final pendingTasks =
         tasks.where((t) => t.dateIso == todayIso && !t.isDone).toList();
 
-    final line1 = todayEvents.isNotEmpty
-        ? '${todayEvents[0].startTime} - ${todayEvents[0].endTime}  ${todayEvents[0].title}'
-        : (holiday ?? 'Không có sự kiện hôm nay');
-    final line2 = todayEvents.length > 1
-        ? '${todayEvents[1].startTime} - ${todayEvents[1].endTime}  ${todayEvents[1].title}'
+    final ev1Time = todayEvents.isNotEmpty
+        ? '${todayEvents[0].startTime} - ${todayEvents[0].endTime}'
+        : (holiday != null ? 'Hôm nay' : 'Lịch trình');
+    final ev1Title = todayEvents.isNotEmpty
+        ? todayEvents[0].title
+        : (holiday ?? 'Chưa có sự kiện');
+    final ev1Short = todayEvents.isNotEmpty
+        ? '${todayEvents[0].startTime}: ${todayEvents[0].title}'
+        : (holiday ?? 'Không có sự kiện');
+
+    final ev2Time = todayEvents.length > 1
+        ? '${todayEvents[1].startTime} - ${todayEvents[1].endTime}'
+        : (pendingTasks.isNotEmpty ? 'Công việc' : 'Ghi chú');
+    final ev2Title = todayEvents.length > 1
+        ? todayEvents[1].title
         : (pendingTasks.isNotEmpty
-            ? 'Việc cần làm: ${pendingTasks.first.title}'
-            : 'Chạm để mở Lịch Âm');
-    final line3 = todayEvents.length > 2
-        ? '${todayEvents[2].startTime} - ${todayEvents[2].endTime}  ${todayEvents[2].title}'
+            ? pendingTasks.first.title
+            : 'Chạm để thêm sự kiện');
+
+    final ev3Time = todayEvents.length > 2
+        ? todayEvents[2].startTime
+        : 'Công việc';
+    final ev3Title = todayEvents.length > 2
+        ? todayEvents[2].title
+        : 'Còn ${pendingTasks.length} việc hôm nay';
+
+    final extraText = todayEvents.length > 2
+        ? '+${todayEvents.length - 2} sự kiện lúc ${todayEvents[2].startTime}'
         : 'Còn ${pendingTasks.length} công việc hôm nay';
+
+    final nextHeader = todayEvents.isNotEmpty
+        ? 'Sự kiện tiếp theo • ${todayEvents[0].startTime}'
+        : 'Sự kiện tiếp theo';
+
+    // Tạo chuỗi ngày Âm cho từng ngày trong tháng hiện tại (dùng cho lịch mini 4x3)
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final lunarList = List.generate(daysInMonth, (i) {
+      final d = i + 1;
+      final l = LunarHelper.solarToLunar(d, now.month, now.year);
+      final h = LunarHelper.getLocalHoliday(DateTime(now.year, now.month, d), l);
+      final special = (h != null || l.day == 1 || l.day == 15) ? '1' : '0';
+      return '${l.shortLabel}:$special';
+    }).join(',');
 
     try {
       await Future.wait([
@@ -64,11 +96,21 @@ class WidgetService {
             'weekday_short', '$weekdayName • ${now.day} Th${now.month}'),
         HomeWidget.saveWidgetData(
             'lunar_date_short', '${lunar.day}/${lunar.month} Âm lịch'),
+        HomeWidget.saveWidgetData(
+            'lunar_canchi_short', '${lunar.day}/${lunar.month} Âm lịch • $canChi'),
         HomeWidget.saveWidgetData('lunar_canchi', 'Năm $canChi'),
-        HomeWidget.saveWidgetData('holiday_text', holiday ?? ''),
-        HomeWidget.saveWidgetData('event_line_1', line1),
-        HomeWidget.saveWidgetData('event_line_2', line2),
-        HomeWidget.saveWidgetData('event_line_3', line3),
+        HomeWidget.saveWidgetData('today_short_header',
+            'Hôm nay • ${now.day}/${now.month} (${lunar.day}/${lunar.month} Âm)'),
+        HomeWidget.saveWidgetData('next_event_header', nextHeader),
+        HomeWidget.saveWidgetData('event_1_time', ev1Time),
+        HomeWidget.saveWidgetData('event_1_title', ev1Title),
+        HomeWidget.saveWidgetData('event_1_short', ev1Short),
+        HomeWidget.saveWidgetData('event_2_time', ev2Time),
+        HomeWidget.saveWidgetData('event_2_title', ev2Title),
+        HomeWidget.saveWidgetData('event_3_time', ev3Time),
+        HomeWidget.saveWidgetData('event_3_title', ev3Title),
+        HomeWidget.saveWidgetData('events_extra', extraText),
+        HomeWidget.saveWidgetData('month_lunar_map', lunarList),
         HomeWidget.saveWidgetData('widget_bg_style', style.bgStyle),
         HomeWidget.saveWidgetData(
             'widget_text_color_hex', _toHexColor(style.textColorValue)),
