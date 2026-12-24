@@ -33,7 +33,23 @@ jobs:
           rm -rf test
           cp -rf android_overlay/app/src/main/* android/app/src/main/
 
-      - name: Enable core library desugaring for notifications
+      - name: Generate Android launcher icons from assets/icon.png
+        run: |
+          if [ -f assets/icon.png ]; then
+            python3 -m pip install -q pillow
+            python3 - << 'EOF'
+            from PIL import Image
+            from pathlib import Path
+            img = Image.open('assets/icon.png').convert('RGBA')
+            sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+            for dpi, s in sizes.items():
+                out = Path(f'android/app/src/main/res/mipmap-{dpi}')
+                out.mkdir(parents=True, exist_ok=True)
+                img.resize((s, s), Image.Resampling.LANCZOS).save(out / 'ic_launcher.png')
+            EOF
+          fi
+
+      - name: Enable core library desugaring and disable R8 minify
         run: |
           python3 - << 'EOF'
           from pathlib import Path
@@ -43,6 +59,8 @@ jobs:
               txt = kts.read_text()
               if 'isCoreLibraryDesugaringEnabled' not in txt:
                   txt = txt.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true')
+              if 'isMinifyEnabled' not in txt:
+                  txt = txt.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("debug")\n            isMinifyEnabled = false\n            isShrinkResources = false')
               if 'desugar_jdk_libs' not in txt:
                   txt += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
               kts.write_text(txt)
@@ -50,6 +68,8 @@ jobs:
               txt = groovy.read_text()
               if 'coreLibraryDesugaringEnabled' not in txt:
                   txt = txt.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true')
+              if 'minifyEnabled' not in txt:
+                  txt = txt.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false')
               if 'desugar_jdk_libs' not in txt:
                   txt += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n'
               groovy.write_text(txt)
