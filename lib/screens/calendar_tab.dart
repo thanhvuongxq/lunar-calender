@@ -237,11 +237,19 @@ class _CalendarTabState extends State<CalendarTab> {
     );
   }
 
+  int _rowsForMonth(DateTime month) {
+    final firstDay = DateTime(month.year, month.month, 1);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final startOffset = (firstDay.weekday - 1) % 7;
+    return (startOffset + daysInMonth + 6) ~/ 7;
+  }
+
   Widget _buildMonthGrid(DateTime month, Color textColor, Color subTextColor) {
     final firstDay = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final startOffset = (firstDay.weekday - 1) % 7;
-    const totalCells = 42; // 6 hàng cố định để khi vuốt PageView không bị giật chiều cao
+    final rows = (startOffset + daysInMonth + 6) ~/ 7;
+    final totalCells = rows * 7;
     final now = DateTime.now();
 
     return GridView.builder(
@@ -548,8 +556,10 @@ class _CalendarTabState extends State<CalendarTab> {
                         .toList(),
                   ),
                   const SizedBox(height: 4),
-                  SizedBox(
-                    height: 276,
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    height: _rowsForMonth(widget.currentMonth) * 46.0,
                     child: PageView.builder(
                       controller: _pageController,
                       onPageChanged: (page) {
