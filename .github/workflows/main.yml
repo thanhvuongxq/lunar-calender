@@ -30,6 +30,7 @@ jobs:
       - name: Generate Android project and apply widget overlay
         run: |
           flutter create . --platforms android --org com.licham --project-name lich_am
+          rm -rf test
           cp -rf android_overlay/app/src/main/* android/app/src/main/
 
       - name: Enable core library desugaring for notifications
