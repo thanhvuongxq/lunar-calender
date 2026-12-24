@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+import 'models/calendar_models.dart';
+import 'screens/calendar_tab.dart';
+import 'screens/notifications_tab.dart';
+import 'screens/profile_tab.dart';
+import 'screens/stats_tab.dart';
+import 'screens/tasks_tab.dart';
+import 'services/holiday_api.dart';
+import 'services/notification_service.dart';
+import 'services/storage_service.dart';
+import 'services/widget_service.dart';
+import 'theme/app_theme.dart';
+import 'widgets/wallpaper_sheet.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const LichAmApp());
+}
+
+class LichAmApp extends StatefulWidget {
+  const LichAmApp({super.key});
+
+  @override
+  State<LichAmApp> createState() => _LichAmAppState();
+}
+
+class _LichAmAppState extends State<LichAmApp> {
+  int _tabIndex = 0;
+  DateTime _currentMonth =
+      DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _selectedDate = DateTime.now();
+
+  AppSettings _settings = const AppSettings();
+  List<CalendarEvent> _events = [];
+  List<TodoTask> _tasks = [];
+  final Map<int, Map<String, String>> _apiHolidaysByYear = {};
+  bool _loadingApi = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    final settings = await StorageService.loadSettings();
+    final events = await StorageService.loadEvents();
+    final tasks = await StorageService.loadTasks();
+    if (!mounted) return;
+    setState(() {
+      _settings = settings;
+      _events = events;
+      _tasks = tasks;
+    });
+    _loadHolidaysForYear(_currentMonth.year);
+    NotificationService.rescheduleAll(events: events, settings: settings);
+    WidgetService.updateAllWidgets(events: events, tasks: tasks);
+  }
+
+  Future<void> _loadHolidaysForYear(int year) async {
+    if (_apiHolidaysByYear.containsKey(year)) return;
+    setState(() => _loadingApi = true);
+    final fetched = await HolidayApi.fetchPublicHolidays(year);
+    if (!mounted) return;
+    setState(() {
+      if (fetched != null) {
+        _apiHolidaysByYear[year] = fetched;
+      }
+      _loadingApi = false;
+    });
+  }
+
+  Future<void> _updateSettings(AppSettings updated) async {
+    setState(() => _settings = updated);
+    await StorageService.saveSettings(updated);
+    await NotificationService.rescheduleAll(
+        events: _events, settings: updated);
+  }
+
+  Future<void> _saveEvent(CalendarEvent event) async {
+    final idx = _events.indexWhere((e) => e.id == event.id);
+    final next = List<CalendarEvent>.from(_events);
+    if (idx >= 0) {
+      next[idx] = event;
+    } else {
+      next.add(event);
+    }
+    setState(() => _events = next);
+    await StorageService.saveEvents(next);
+    await NotificationService.rescheduleAll(
+        events: next, settings: _settings);
+    await WidgetService.updateAllWidgets(events: next, tasks: _tasks);
+  }
+
+  Future<void> _deleteEvent(String id) async {
+    final next = _events.where((e) => e.id != id).toList();
+    setState(() => _events = next);
+    await StorageService.saveEvents(next);
+    await NotificationService.rescheduleAll(
+        events: next, settings: _settings);
+    await WidgetService.updateAllWidgets(events: next, tasks: _tasks);
+  }
+
+  Future<void> _addTask(TodoTask task) async {
+    final next = [task, ..._tasks];
+    setState(() => _tasks = next);
+    await StorageService.saveTasks(next);
+    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+  }
+
+  Future<void> _toggleTask(TodoTask updated) async {
+    final next =
+        _tasks.map((t) => t.id == updated.id ? updated : t).toList();
+    setState(() => _tasks = next);
+    await StorageService.saveTasks(next);
+    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+  }
+
+  Future<void> _deleteTask(String id) async {
+    final next = _tasks.where((t) => t.id != id).toList();
+    setState(() => _tasks = next);
+    await StorageService.saveTasks(next);
+    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = _settings.isDarkMode;
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Lịch Âm Việt Nam',
+      theme: isDark
+          ? ThemeData.dark().copyWith(
+              colorScheme: const ColorScheme.dark(
+                primary: AppThemeHelper.accentPurple,
+              ),
+            )
+          : ThemeData.light().copyWith(
+              colorScheme: const ColorScheme.light(
+                primary: AppThemeHelper.accentPurple,
+              ),
+            ),
+      home: Builder(
+        builder: (innerContext) => Scaffold(
+          backgroundColor: isDark ? Colors.black : const Color(0xFFF6F5FA),
+          body: Stack(
+            children: [
+              Positioned.fill(child: AppThemeHelper.buildBackground(_settings)),
+              IndexedStack(
+                index: _tabIndex,
+                children: [
+                  CalendarTab(
+                    currentMonth: _currentMonth,
+                    selectedDate: _selectedDate,
+                    settings: _settings,
+                    events: _events,
+                    tasks: _tasks,
+                    apiHolidaysByYear: _apiHolidaysByYear,
+                    loadingApi: _loadingApi,
+                    onSelectDate: (d) {
+                      setState(() {
+                        _selectedDate = d;
+                        _currentMonth = DateTime(d.year, d.month);
+                      });
+                      _loadHolidaysForYear(d.year);
+                    },
+                    onChangeMonth: (offset) {
+                      setState(() {
+                        _currentMonth = DateTime(
+                            _currentMonth.year, _currentMonth.month + offset);
+                      });
+                      _loadHolidaysForYear(_currentMonth.year);
+                    },
+                    onGoToday: () {
+                      final now = DateTime.now();
+                      setState(() {
+                        _selectedDate = now;
+                        _currentMonth = DateTime(now.year, now.month);
+                      });
+                      _loadHolidaysForYear(now.year);
+                    },
+                    onOpenWallpaper: () => showWallpaperPickerSheet(
+                      context: innerContext,
+                      settings: _settings,
+                      onChanged: _updateSettings,
+                    ),
+                    onOpenNotifications: () => setState(() => _tabIndex = 3),
+                    onSaveEvent: _saveEvent,
+                    onDeleteEvent: _deleteEvent,
+                  ),
+                  TasksTab(
+                    tasks: _tasks,
+                    selectedDate: _selectedDate,
+                    isDark: isDark,
+                    onAddTask: _addTask,
+                    onToggleTask: _toggleTask,
+                    onDeleteTask: _deleteTask,
+                  ),
+                  StatsTab(
+                    events: _events,
+                    tasks: _tasks,
+                    isDark: isDark,
+                  ),
+                  NotificationsTab(
+                    settings: _settings,
+                    events: _events,
+                    onUpdateSettings: _updateSettings,
+                  ),
+                  ProfileTab(
+                    settings: _settings,
+                    onUpdateSettings: _updateSettings,
+                    onOpenWallpaper: () => showWallpaperPickerSheet(
+                      context: innerContext,
+                      settings: _settings,
+                      onChanged: _updateSettings,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          bottomNavigationBar: _BottomNavBar(
+            currentIndex: _tabIndex,
+            isDark: isDark,
+            onTap: (i) => setState(() => _tabIndex = i),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavBar extends StatelessWidget {
+  final int currentIndex;
+  final bool isDark;
+  final ValueChanged<int> onTap;
+
+  const _BottomNavBar({
+    required this.currentIndex,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (icon: Icons.calendar_month_outlined, label: 'Lịch'),
+      (icon: Icons.checklist_rounded, label: 'Công việc'),
+      (icon: Icons.bar_chart_rounded, label: 'Thống kê'),
+      (icon: Icons.notifications_none_rounded, label: 'Thông báo'),
+      (icon: Icons.person_outline_rounded, label: 'Cá nhân'),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF0E1220).withValues(alpha: 0.95)
+            : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white12 : Colors.black12,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: List.generate(items.length, (i) {
+              final active = i == currentIndex;
+              final color = active
+                  ? AppThemeHelper.accentPurple
+                  : (isDark ? Colors.white54 : Colors.black54);
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTap(i),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(items[i].icon, size: 22, color: color),
+                      const SizedBox(height: 3),
+                      Text(
+                        items[i].label,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              active ? FontWeight.w600 : FontWeight.normal,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? AppThemeHelper.accentPurple
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
