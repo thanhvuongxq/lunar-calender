@@ -12,6 +12,7 @@ class WidgetService {
   static Future<void> updateAllWidgets({
     required List<CalendarEvent> events,
     required List<TodoTask> tasks,
+    WidgetStyleSettings style = const WidgetStyleSettings(),
   }) async {
     if (!Platform.isAndroid) return;
     final now = DateTime.now();
@@ -21,7 +22,13 @@ class WidgetService {
     final todayIso = StorageService.formatIso(now);
 
     const weekdays = [
-      'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật',
+      'Thứ Hai',
+      'Thứ Ba',
+      'Thứ Tư',
+      'Thứ Năm',
+      'Thứ Sáu',
+      'Thứ Bảy',
+      'Chủ Nhật',
     ];
     final weekdayName = weekdays[now.weekday - 1];
 
@@ -30,16 +37,16 @@ class WidgetService {
     final pendingTasks =
         tasks.where((t) => t.dateIso == todayIso && !t.isDone).toList();
 
-    final summary1 = todayEvents.isNotEmpty
-        ? '${todayEvents[0].startTime} ${todayEvents[0].title}'
+    final line1 = todayEvents.isNotEmpty
+        ? '${todayEvents[0].startTime} - ${todayEvents[0].endTime}  ${todayEvents[0].title}'
         : (holiday ?? 'Không có sự kiện hôm nay');
-    final summary2 = todayEvents.length > 1
-        ? '${todayEvents[1].startTime} ${todayEvents[1].title}'
+    final line2 = todayEvents.length > 1
+        ? '${todayEvents[1].startTime} - ${todayEvents[1].endTime}  ${todayEvents[1].title}'
         : (pendingTasks.isNotEmpty
             ? 'Việc cần làm: ${pendingTasks.first.title}'
             : 'Chạm để mở Lịch Âm');
-    final summary3 = todayEvents.length > 2
-        ? '${todayEvents[2].startTime} ${todayEvents[2].title}'
+    final line3 = todayEvents.length > 2
+        ? '${todayEvents[2].startTime} - ${todayEvents[2].endTime}  ${todayEvents[2].title}'
         : 'Còn ${pendingTasks.length} công việc hôm nay';
 
     try {
@@ -48,13 +55,18 @@ class WidgetService {
         HomeWidget.saveWidgetData(
             'solar_month_year', 'Tháng ${now.month}, ${now.year}'),
         HomeWidget.saveWidgetData('weekday_name', weekdayName),
+        HomeWidget.saveWidgetData('weekday_short', '$weekdayName • ${now.day} Th${now.month}'),
         HomeWidget.saveWidgetData(
             'lunar_date_short', '${lunar.day}/${lunar.month} Âm lịch'),
         HomeWidget.saveWidgetData('lunar_canchi', 'Năm $canChi'),
         HomeWidget.saveWidgetData('holiday_text', holiday ?? ''),
-        HomeWidget.saveWidgetData('event_line_1', summary1),
-        HomeWidget.saveWidgetData('event_line_2', summary2),
-        HomeWidget.saveWidgetData('event_line_3', summary3),
+        HomeWidget.saveWidgetData('event_line_1', line1),
+        HomeWidget.saveWidgetData('event_line_2', line2),
+        HomeWidget.saveWidgetData('event_line_3', line3),
+        HomeWidget.saveWidgetData('widget_bg_style', style.bgStyle),
+        HomeWidget.saveWidgetData('widget_text_color', style.textColorValue),
+        HomeWidget.saveWidgetData('widget_accent_color', style.accentColorValue),
+        HomeWidget.saveWidgetData('widget_font_scale', style.fontScale),
       ]);
 
       await HomeWidget.updateWidget(androidName: androidSmallProvider);

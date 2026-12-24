@@ -31,8 +31,10 @@ class _LichAmAppState extends State<LichAmApp> {
   DateTime _selectedDate = DateTime.now();
 
   AppSettings _settings = const AppSettings();
+  WidgetStyleSettings _widgetStyle = const WidgetStyleSettings();
   List<CalendarEvent> _events = [];
   List<TodoTask> _tasks = [];
+  List<CountdownItem> _countdowns = [];
   final Map<int, Map<String, String>> _apiHolidaysByYear = {};
   bool _loadingApi = false;
 
@@ -44,13 +46,17 @@ class _LichAmAppState extends State<LichAmApp> {
 
   Future<void> _bootstrap() async {
     final settings = await StorageService.loadSettings();
+    final widgetStyle = await StorageService.loadWidgetStyle();
     final events = await StorageService.loadEvents();
     final tasks = await StorageService.loadTasks();
+    final countdowns = await StorageService.loadCountdowns();
     if (!mounted) return;
     setState(() {
       _settings = settings;
+      _widgetStyle = widgetStyle;
       _events = events;
       _tasks = tasks;
+      _countdowns = countdowns;
     });
     _loadHolidaysForYear(_currentMonth.year);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -60,7 +66,8 @@ class _LichAmAppState extends State<LichAmApp> {
               events: events, settings: settings);
         } catch (_) {}
         try {
-          await WidgetService.updateAllWidgets(events: events, tasks: tasks);
+          await WidgetService.updateAllWidgets(
+              events: events, tasks: tasks, style: widgetStyle);
         } catch (_) {}
       });
     });
@@ -86,6 +93,13 @@ class _LichAmAppState extends State<LichAmApp> {
         events: _events, settings: updated);
   }
 
+  Future<void> _updateWidgetStyle(WidgetStyleSettings updated) async {
+    setState(() => _widgetStyle = updated);
+    await StorageService.saveWidgetStyle(updated);
+    await WidgetService.updateAllWidgets(
+        events: _events, tasks: _tasks, style: updated);
+  }
+
   Future<void> _saveEvent(CalendarEvent event) async {
     final idx = _events.indexWhere((e) => e.id == event.id);
     final next = List<CalendarEvent>.from(_events);
@@ -98,7 +112,8 @@ class _LichAmAppState extends State<LichAmApp> {
     await StorageService.saveEvents(next);
     await NotificationService.rescheduleAll(
         events: next, settings: _settings);
-    await WidgetService.updateAllWidgets(events: next, tasks: _tasks);
+    await WidgetService.updateAllWidgets(
+        events: next, tasks: _tasks, style: _widgetStyle);
   }
 
   Future<void> _deleteEvent(String id) async {
@@ -107,14 +122,16 @@ class _LichAmAppState extends State<LichAmApp> {
     await StorageService.saveEvents(next);
     await NotificationService.rescheduleAll(
         events: next, settings: _settings);
-    await WidgetService.updateAllWidgets(events: next, tasks: _tasks);
+    await WidgetService.updateAllWidgets(
+        events: next, tasks: _tasks, style: _widgetStyle);
   }
 
   Future<void> _addTask(TodoTask task) async {
     final next = [task, ..._tasks];
     setState(() => _tasks = next);
     await StorageService.saveTasks(next);
-    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+    await WidgetService.updateAllWidgets(
+        events: _events, tasks: next, style: _widgetStyle);
   }
 
   Future<void> _toggleTask(TodoTask updated) async {
@@ -122,14 +139,35 @@ class _LichAmAppState extends State<LichAmApp> {
         _tasks.map((t) => t.id == updated.id ? updated : t).toList();
     setState(() => _tasks = next);
     await StorageService.saveTasks(next);
-    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+    await WidgetService.updateAllWidgets(
+        events: _events, tasks: next, style: _widgetStyle);
   }
 
   Future<void> _deleteTask(String id) async {
     final next = _tasks.where((t) => t.id != id).toList();
     setState(() => _tasks = next);
     await StorageService.saveTasks(next);
-    await WidgetService.updateAllWidgets(events: _events, tasks: next);
+    await WidgetService.updateAllWidgets(
+        events: _events, tasks: next, style: _widgetStyle);
+  }
+
+  Future<void> _addCountdown(CountdownItem item) async {
+    final next = [item, ..._countdowns];
+    setState(() => _countdowns = next);
+    await StorageService.saveCountdowns(next);
+  }
+
+  Future<void> _togglePinCountdown(CountdownItem updated) async {
+    final next =
+        _countdowns.map((c) => c.id == updated.id ? updated : c).toList();
+    setState(() => _countdowns = next);
+    await StorageService.saveCountdowns(next);
+  }
+
+  Future<void> _deleteCountdown(String id) async {
+    final next = _countdowns.where((c) => c.id != id).toList();
+    setState(() => _countdowns = next);
+    await StorageService.saveCountdowns(next);
   }
 
   @override
@@ -209,7 +247,16 @@ class _LichAmAppState extends State<LichAmApp> {
                   StatsTab(
                     events: _events,
                     tasks: _tasks,
-                    isDark: isDark,
+                    countdowns: _countdowns,
+                    settings: _settings,
+                    onAddCountdown: _addCountdown,
+                    onTogglePinCountdown: _togglePinCountdown,
+                    onDeleteCountdown: _deleteCountdown,
+                    onTogglePinTet: () => _updateSettings(
+                      _settings.copyWith(
+                        pinTetCountdown: !_settings.pinTetCountdown,
+                      ),
+                    ),
                   ),
                   NotificationsTab(
                     settings: _settings,
@@ -218,7 +265,9 @@ class _LichAmAppState extends State<LichAmApp> {
                   ),
                   ProfileTab(
                     settings: _settings,
+                    widgetStyle: _widgetStyle,
                     onUpdateSettings: _updateSettings,
+                    onUpdateWidgetStyle: _updateWidgetStyle,
                     onOpenWallpaper: () => showWallpaperPickerSheet(
                       context: innerContext,
                       settings: _settings,
@@ -264,7 +313,7 @@ class _BottomNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF0E1220).withValues(alpha: 0.95)
+            ? const Color(0xFF0E1220).withValues(alpha: 0.92)
             : Colors.white,
         border: Border(
           top: BorderSide(

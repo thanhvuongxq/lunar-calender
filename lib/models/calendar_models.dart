@@ -103,13 +103,106 @@ class TodoTask {
       );
 }
 
+class CountdownItem {
+  final String id;
+  final String title;
+  final String dateIso; // YYYY-MM-DD
+  final bool isPinned;
+  final int colorValue;
+
+  const CountdownItem({
+    required this.id,
+    required this.title,
+    required this.dateIso,
+    this.isPinned = false,
+    this.colorValue = 0xFF7C5CFC,
+  });
+
+  Color get color => Color(colorValue);
+
+  CountdownItem copyWith({
+    String? title,
+    String? dateIso,
+    bool? isPinned,
+    int? colorValue,
+  }) {
+    return CountdownItem(
+      id: id,
+      title: title ?? this.title,
+      dateIso: dateIso ?? this.dateIso,
+      isPinned: isPinned ?? this.isPinned,
+      colorValue: colorValue ?? this.colorValue,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'dateIso': dateIso,
+        'isPinned': isPinned,
+        'colorValue': colorValue,
+      };
+
+  factory CountdownItem.fromJson(Map<String, dynamic> json) => CountdownItem(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        dateIso: json['dateIso'] as String,
+        isPinned: (json['isPinned'] as bool?) ?? false,
+        colorValue: (json['colorValue'] as int?) ?? 0xFF7C5CFC,
+      );
+}
+
+class WidgetStyleSettings {
+  final String bgStyle; // 'glass_dark', 'oled_black', 'purple_night', 'light_glass'
+  final int textColorValue;
+  final int accentColorValue;
+  final String fontScale; // 'small', 'medium', 'large'
+
+  const WidgetStyleSettings({
+    this.bgStyle = 'glass_dark',
+    this.textColorValue = 0xFFFFFFFF,
+    this.accentColorValue = 0xFFE0A94E,
+    this.fontScale = 'medium',
+  });
+
+  WidgetStyleSettings copyWith({
+    String? bgStyle,
+    int? textColorValue,
+    int? accentColorValue,
+    String? fontScale,
+  }) {
+    return WidgetStyleSettings(
+      bgStyle: bgStyle ?? this.bgStyle,
+      textColorValue: textColorValue ?? this.textColorValue,
+      accentColorValue: accentColorValue ?? this.accentColorValue,
+      fontScale: fontScale ?? this.fontScale,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'bgStyle': bgStyle,
+        'textColorValue': textColorValue,
+        'accentColorValue': accentColorValue,
+        'fontScale': fontScale,
+      };
+
+  factory WidgetStyleSettings.fromJson(Map<String, dynamic> json) =>
+      WidgetStyleSettings(
+        bgStyle: (json['bgStyle'] as String?) ?? 'glass_dark',
+        textColorValue: (json['textColorValue'] as int?) ?? 0xFFFFFFFF,
+        accentColorValue: (json['accentColorValue'] as int?) ?? 0xFFE0A94E,
+        fontScale: (json['fontScale'] as String?) ?? 'medium',
+      );
+}
+
 class AppSettings {
   final bool isDarkMode;
   final String wallpaperPreset; // 'starry_night', 'aurora', 'midnight_blue', 'minimal_dark', 'custom'
   final String? customWallpaperPath;
-  final bool notifyLunarSpecialDays; // Mùng 1 & Rằm
+  final bool notifyLunarSpecialDays;
   final bool notifyHolidays;
   final bool showGoldHighlightForSpecialDays;
+  final bool pinTetCountdown;
 
   const AppSettings({
     this.isDarkMode = true,
@@ -118,6 +211,7 @@ class AppSettings {
     this.notifyLunarSpecialDays = true,
     this.notifyHolidays = true,
     this.showGoldHighlightForSpecialDays = true,
+    this.pinTetCountdown = true,
   });
 
   AppSettings copyWith({
@@ -128,6 +222,7 @@ class AppSettings {
     bool? notifyLunarSpecialDays,
     bool? notifyHolidays,
     bool? showGoldHighlightForSpecialDays,
+    bool? pinTetCountdown,
   }) {
     return AppSettings(
       isDarkMode: isDarkMode ?? this.isDarkMode,
@@ -140,6 +235,7 @@ class AppSettings {
       notifyHolidays: notifyHolidays ?? this.notifyHolidays,
       showGoldHighlightForSpecialDays: showGoldHighlightForSpecialDays ??
           this.showGoldHighlightForSpecialDays,
+      pinTetCountdown: pinTetCountdown ?? this.pinTetCountdown,
     );
   }
 
@@ -150,6 +246,7 @@ class AppSettings {
         'notifyLunarSpecialDays': notifyLunarSpecialDays,
         'notifyHolidays': notifyHolidays,
         'showGoldHighlightForSpecialDays': showGoldHighlightForSpecialDays,
+        'pinTetCountdown': pinTetCountdown,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -161,5 +258,6 @@ class AppSettings {
         notifyHolidays: (json['notifyHolidays'] as bool?) ?? true,
         showGoldHighlightForSpecialDays:
             (json['showGoldHighlightForSpecialDays'] as bool?) ?? true,
+        pinTetCountdown: (json['pinTetCountdown'] as bool?) ?? true,
       );
 }

@@ -6,6 +6,8 @@ class StorageService {
   static const _eventsKey = 'lich_am_events_v2';
   static const _tasksKey = 'lich_am_tasks_v2';
   static const _settingsKey = 'lich_am_settings_v2';
+  static const _countdownsKey = 'lich_am_countdowns_v2';
+  static const _widgetStyleKey = 'lich_am_widget_style_v2';
 
   static Future<List<CalendarEvent>> loadEvents() async {
     final prefs = await SharedPreferences.getInstance();
@@ -53,6 +55,45 @@ class StorageService {
       _tasksKey,
       jsonEncode(tasks.map((e) => e.toJson()).toList()),
     );
+  }
+
+  static Future<List<CountdownItem>> loadCountdowns() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_countdownsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .map((e) => CountdownItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveCountdowns(List<CountdownItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _countdownsKey,
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  static Future<WidgetStyleSettings> loadWidgetStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_widgetStyleKey);
+    if (raw == null || raw.isEmpty) return const WidgetStyleSettings();
+    try {
+      return WidgetStyleSettings.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const WidgetStyleSettings();
+    }
+  }
+
+  static Future<void> saveWidgetStyle(WidgetStyleSettings style) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_widgetStyleKey, jsonEncode(style.toJson()));
   }
 
   static Future<AppSettings> loadSettings() async {

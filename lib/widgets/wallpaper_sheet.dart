@@ -20,7 +20,7 @@ Future<void> showWallpaperPickerSheet({
       final textColor = settings.isDarkMode ? Colors.white : Colors.black87;
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +35,7 @@ Future<void> showWallpaperPickerSheet({
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
                 'Giao diện & Hình nền',
                 style: TextStyle(
@@ -74,119 +74,132 @@ Future<void> showWallpaperPickerSheet({
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Text(
-                'Chọn nền (Dark Mode)',
+                'Hình nền có sẵn',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: textColor.withValues(alpha: 0.8),
                 ),
               ),
               const SizedBox(height: 10),
               SizedBox(
-                height: 84,
+                height: 82,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
-                  children: [
-                    ...AppThemeHelper.presets.map((preset) {
-                      final selected = settings.isDarkMode &&
-                          settings.wallpaperPreset == preset.id;
-                      return GestureDetector(
-                        onTap: () {
-                          onChanged(settings.copyWith(
-                            isDarkMode: true,
-                            wallpaperPreset: preset.id,
-                          ));
-                          Navigator.pop(ctx);
-                        },
-                        child: Container(
-                          width: 78,
-                          margin: const EdgeInsets.only(right: 10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: preset.gradientColors,
-                            ),
-                            border: Border.all(
-                              color: selected
-                                  ? AppThemeHelper.accentPurple
-                                  : Colors.white24,
-                              width: selected ? 2.5 : 1,
-                            ),
-                          ),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Text(
-                                preset.name.split(' ').take(2).join(' '),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                    GestureDetector(
-                      onTap: () async {
-                        final picker = ImagePicker();
-                        final picked = await picker.pickImage(
-                          source: ImageSource.gallery,
-                          imageQuality: 85,
-                        );
-                        if (picked != null) {
-                          final dir = await getApplicationDocumentsDirectory();
-                          final target = File('${dir.path}/custom_bg.jpg');
-                          await File(picked.path).copy(target.path);
-                          onChanged(settings.copyWith(
-                            isDarkMode: true,
-                            wallpaperPreset: 'custom',
-                            customWallpaperPath: target.path,
-                          ));
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        }
+                  children: AppThemeHelper.presets.map((preset) {
+                    final selected = settings.isDarkMode &&
+                        settings.wallpaperPreset == preset.id;
+                    return GestureDetector(
+                      onTap: () {
+                        onChanged(settings.copyWith(
+                          isDarkMode: true,
+                          wallpaperPreset: preset.id,
+                        ));
+                        Navigator.pop(ctx);
                       },
                       child: Container(
-                        width: 84,
+                        width: 82,
+                        margin: const EdgeInsets.only(right: 10),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          color: AppThemeHelper.accentPurple.withValues(alpha: 0.18),
+                          image: preset.id == 'starry_night'
+                              ? const DecorationImage(
+                                  image: AssetImage(
+                                      'assets/bg_starry_mountain.jpg'),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                          gradient: preset.id == 'starry_night'
+                              ? null
+                              : LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: preset.gradientColors,
+                                ),
                           border: Border.all(
-                            color: settings.wallpaperPreset == 'custom'
+                            color: selected
                                 ? AppThemeHelper.accentPurple
-                                : AppThemeHelper.accentPurple.withValues(alpha: 0.5),
-                            width: 1.5,
+                                : Colors.white24,
+                            width: selected ? 2.5 : 1,
                           ),
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.add_photo_alternate_rounded,
-                              color: AppThemeHelper.accentPurple,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.65),
+                              ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Từ thư viện',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: textColor,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          ),
+                          alignment: Alignment.bottomCenter,
+                          padding: const EdgeInsets.all(6),
+                          child: Text(
+                            preset.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
                             ),
-                          ],
+                          ),
                         ),
                       ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppThemeHelper.accentPurple,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                  ],
+                  ),
+                  icon: const Icon(Icons.photo_library_rounded),
+                  label: const Text(
+                    'Chọn ảnh nền từ thư viện máy',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onPressed: () async {
+                    try {
+                      final picker = ImagePicker();
+                      final picked = await picker.pickImage(
+                        source: ImageSource.gallery,
+                        imageQuality: 88,
+                      );
+                      if (picked == null) return;
+                      final dir = await getApplicationDocumentsDirectory();
+                      final ts = DateTime.now().millisecondsSinceEpoch;
+                      final target = File('${dir.path}/custom_bg_$ts.jpg');
+                      await File(picked.path).copy(target.path);
+                      PaintingBinding.instance.imageCache.clear();
+                      onChanged(settings.copyWith(
+                        isDarkMode: true,
+                        wallpaperPreset: 'custom',
+                        customWallpaperPath: target.path,
+                      ));
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    } catch (e) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(
+                            content: Text('Không mở được thư viện ảnh: $e'),
+                          ),
+                        );
+                      }
+                    }
+                  },
                 ),
               ),
             ],

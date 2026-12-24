@@ -18,7 +18,7 @@ class AppThemeHelper {
   static const List<WallpaperPreset> presets = [
     WallpaperPreset(
       id: 'starry_night',
-      name: 'Đêm sao (Mặc định)',
+      name: 'Núi đêm sao',
       gradientColors: [
         Color(0xFF0B1021),
         Color(0xFF17203A),
@@ -81,11 +81,23 @@ class AppThemeHelper {
         children: [
           Image.file(
             File(settings.customWallpaperPath!),
+            key: ValueKey(settings.customWallpaperPath),
             fit: BoxFit.cover,
           ),
-          Container(
-            color: Colors.black.withValues(alpha: 0.45),
+          Container(color: Colors.black.withValues(alpha: 0.38)),
+        ],
+      );
+    }
+
+    if (settings.wallpaperPreset == 'starry_night') {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/bg_starry_mountain.jpg',
+            fit: BoxFit.cover,
           ),
+          Container(color: const Color(0xFF0B1021).withValues(alpha: 0.25)),
         ],
       );
     }

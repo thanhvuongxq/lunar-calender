@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import '../models/calendar_models.dart';
+import '../services/lunar_helper.dart';
 import '../services/widget_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
 
 class ProfileTab extends StatelessWidget {
   final AppSettings settings;
+  final WidgetStyleSettings widgetStyle;
   final ValueChanged<AppSettings> onUpdateSettings;
+  final ValueChanged<WidgetStyleSettings> onUpdateWidgetStyle;
   final VoidCallback onOpenWallpaper;
 
   const ProfileTab({
     super.key,
     required this.settings,
+    required this.widgetStyle,
     required this.onUpdateSettings,
+    required this.onUpdateWidgetStyle,
     required this.onOpenWallpaper,
   });
 
@@ -24,7 +29,7 @@ class ProfileTab extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Launcher của bạn không hỗ trợ ghim tự động. Hãy nhấn giữ màn hình chính → Widget → chọn "$label".',
+              'Launcher không hỗ trợ ghim tự động. Hãy nhấn giữ màn hình chính → Widget → chọn "$label".',
             ),
           ),
         );
@@ -34,19 +39,55 @@ class ProfileTab extends StatelessWidget {
     await WidgetService.pinWidget(providerName);
   }
 
+  Color _widgetBgColor() {
+    switch (widgetStyle.bgStyle) {
+      case 'oled_black':
+        return const Color(0xF208090E);
+      case 'purple_night':
+        return const Color(0xE820183B);
+      case 'light_glass':
+        return const Color(0xF2F5F4FA);
+      default:
+        return const Color(0xE6151B2E);
+    }
+  }
+
+  double _fontScaleMultiplier() {
+    switch (widgetStyle.fontScale) {
+      case 'small':
+        return 0.88;
+      case 'large':
+        return 1.14;
+      default:
+        return 1.0;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = settings.isDarkMode;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1C24);
     final subColor = isDark ? Colors.white60 : Colors.black54;
 
+    final now = DateTime.now();
+    final lunar = LunarHelper.solarToLunar(now.day, now.month, now.year);
+    final canChi = LunarHelper.getCanChiYear(lunar.year);
+
+    final wBg = _widgetBgColor();
+    final wText = widgetStyle.bgStyle == 'light_glass' &&
+            widgetStyle.textColorValue == 0xFFFFFFFF
+        ? const Color(0xFF1A1C24)
+        : Color(widgetStyle.textColorValue);
+    final wAccent = Color(widgetStyle.accentColorValue);
+    final fScale = _fontScaleMultiplier();
+
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
         children: [
           Text(
-            'Cá nhân & Cài đặt',
+            'Cá nhân & Widget',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -55,7 +96,7 @@ class ProfileTab extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Giao diện
+          // Giao diện app
           GlassCard(
             isDark: isDark,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -96,72 +137,424 @@ class ProfileTab extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // Widget màn hình chính
+          // Tùy chỉnh kiểu dáng Widget
           Text(
-            'Widget màn hình chính Android',
+            'Tùy chỉnh màu & chữ Widget',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: textColor,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
+          GlassCard(
+            isDark: isDark,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Nền Widget',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: subColor)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _styleChip('Kính tối', 'glass_dark',
+                        widgetStyle.bgStyle == 'glass_dark', isDark, (v) {
+                      onUpdateWidgetStyle(
+                          widgetStyle.copyWith(bgStyle: v));
+                    }),
+                    _styleChip('Đen OLED', 'oled_black',
+                        widgetStyle.bgStyle == 'oled_black', isDark, (v) {
+                      onUpdateWidgetStyle(
+                          widgetStyle.copyWith(bgStyle: v));
+                    }),
+                    _styleChip('Tím đêm', 'purple_night',
+                        widgetStyle.bgStyle == 'purple_night', isDark, (v) {
+                      onUpdateWidgetStyle(
+                          widgetStyle.copyWith(bgStyle: v));
+                    }),
+                    _styleChip('Sáng mờ', 'light_glass',
+                        widgetStyle.bgStyle == 'light_glass', isDark, (v) {
+                      onUpdateWidgetStyle(
+                          widgetStyle.copyWith(bgStyle: v));
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Màu nhấn',
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: subColor)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              0xFFE0A94E,
+                              0xFF7C5CFC,
+                              0xFF29B6F6,
+                              0xFFFF6B8B,
+                            ].map((c) {
+                              final sel = widgetStyle.accentColorValue == c;
+                              return GestureDetector(
+                                onTap: () => onUpdateWidgetStyle(
+                                  widgetStyle.copyWith(accentColorValue: c),
+                                ),
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  margin: const EdgeInsets.only(right: 8),
+                                  decoration: BoxDecoration(
+                                    color: Color(c),
+                                    shape: BoxShape.circle,
+                                    border: sel
+                                        ? Border.all(
+                                            color: textColor, width: 2.5)
+                                        : null,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Cỡ chữ',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: subColor)),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            _sizeChip('Nhỏ', 'small',
+                                widgetStyle.fontScale == 'small', isDark),
+                            const SizedBox(width: 6),
+                            _sizeChip('Vừa', 'medium',
+                                widgetStyle.fontScale == 'medium', isDark),
+                            const SizedBox(width: 6),
+                            _sizeChip('Lớn', 'large',
+                                widgetStyle.fontScale == 'large', isDark),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
           Text(
-            'Chọn kiểu widget bạn muốn thêm ra màn hình chính:',
-            style: TextStyle(fontSize: 12.5, color: subColor),
+            'Xem trước & Cài Widget ra màn hình',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
           const SizedBox(height: 10),
 
-          _WidgetOptionCard(
+          // Preview + Pin Widget 2x2
+          _WidgetPreviewSection(
             title: 'Widget Nhỏ (2x2)',
-            subtitle: 'Hiển thị ngày Dương lịch, Âm lịch & Can Chi hôm nay.',
-            icon: Icons.crop_square_rounded,
             isDark: isDark,
             onPin: () => _pinWidget(
               context,
               WidgetService.androidSmallProvider,
               'Lịch Âm Nhỏ (2x2)',
             ),
+            preview: Container(
+              width: 170,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: wBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: wText.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Hôm nay • ${now.day} Th${now.month}',
+                      style: TextStyle(fontSize: 10 * fScale, color: wText),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${now.day}',
+                    style: TextStyle(
+                      fontSize: 34 * fScale,
+                      fontWeight: FontWeight.bold,
+                      color: wText,
+                    ),
+                  ),
+                  Text(
+                    '${lunar.day}/${lunar.month} Âm lịch',
+                    style: TextStyle(
+                      fontSize: 12 * fScale,
+                      fontWeight: FontWeight.w600,
+                      color: wAccent,
+                    ),
+                  ),
+                  Text(
+                    'Năm $canChi',
+                    style: TextStyle(
+                      fontSize: 10.5 * fScale,
+                      color: wText.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          _WidgetOptionCard(
+
+          // Preview + Pin Widget 4x2
+          _WidgetPreviewSection(
             title: 'Widget Vừa (4x2)',
-            subtitle: 'Ngày Dương/Âm hôm nay + sự kiện hoặc ngày lễ nổi bật.',
-            icon: Icons.view_agenda_outlined,
             isDark: isDark,
             onPin: () => _pinWidget(
               context,
               WidgetService.androidMediumProvider,
               'Lịch Âm Vừa (4x2)',
             ),
+            preview: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: wBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 88,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: wText.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '${now.day}',
+                          style: TextStyle(
+                            fontSize: 28 * fScale,
+                            fontWeight: FontWeight.bold,
+                            color: wText,
+                          ),
+                        ),
+                        Text(
+                          'Th${now.month}, ${now.year}',
+                          style: TextStyle(
+                              fontSize: 10 * fScale,
+                              color: wText.withValues(alpha: 0.7)),
+                        ),
+                        Text(
+                          '${lunar.day}/${lunar.month} Âm',
+                          style: TextStyle(
+                            fontSize: 10.5 * fScale,
+                            color: wAccent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sự kiện tiếp theo',
+                          style: TextStyle(
+                            fontSize: 11 * fScale,
+                            color: wText.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _previewEventBar(
+                            '09:00 Họp giao ban đầu tuần', wAccent, wText, fScale),
+                        const SizedBox(height: 5),
+                        _previewEventBar('14:00 Review dự án & UI',
+                            const Color(0xFF29B6F6), wText, fScale),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          _WidgetOptionCard(
+
+          // Preview + Pin Widget 4x3
+          _WidgetPreviewSection(
             title: 'Widget Lớn (4x3)',
-            subtitle: 'Hiển thị đầy đủ ngày Dương/Âm + tối đa 3 lịch trình/công việc.',
-            icon: Icons.dashboard_outlined,
             isDark: isDark,
             onPin: () => _pinWidget(
               context,
               WidgetService.androidLargeProvider,
               'Lịch Âm Lớn (4x3)',
             ),
+            preview: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: wBg,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '${now.day}',
+                        style: TextStyle(
+                          fontSize: 28 * fScale,
+                          fontWeight: FontWeight.bold,
+                          color: wText,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tháng ${now.month}, ${now.year}',
+                            style: TextStyle(
+                                fontSize: 13 * fScale,
+                                fontWeight: FontWeight.bold,
+                                color: wText),
+                          ),
+                          Text(
+                            '${lunar.day}/${lunar.month} Âm lịch • Năm $canChi',
+                            style: TextStyle(
+                                fontSize: 11 * fScale, color: wAccent),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _previewEventBar(
+                      '09:00 Họp giao ban đầu tuần', wAccent, wText, fScale),
+                  const SizedBox(height: 5),
+                  _previewEventBar('14:00 Review dự án & Thiết kế UI',
+                      const Color(0xFF29B6F6), wText, fScale),
+                  const SizedBox(height: 5),
+                  _previewEventBar('Việc cần làm hôm nay',
+                      const Color(0xFFE066FF), wText, fScale),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  Widget _previewEventBar(
+      String text, Color accent, Color textColor, double scale) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: textColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: accent, width: 3)),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 11 * scale, color: textColor),
+      ),
+    );
+  }
+
+  Widget _styleChip(String label, String value, bool active, bool isDark,
+      ValueChanged<String> onTap) {
+    return GestureDetector(
+      onTap: () => onTap(value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: active
+              ? AppThemeHelper.accentPurple
+              : (isDark ? Colors.white10 : Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: active
+                ? Colors.white
+                : (isDark ? Colors.white70 : Colors.black87),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sizeChip(String label, String value, bool active, bool isDark) {
+    return GestureDetector(
+      onTap: () =>
+          onUpdateWidgetStyle(widgetStyle.copyWith(fontScale: value)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: active
+              ? AppThemeHelper.accentPurple
+              : (isDark ? Colors.white10 : Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: active
+                ? Colors.white
+                : (isDark ? Colors.white70 : Colors.black87),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _WidgetOptionCard extends StatelessWidget {
+class _WidgetPreviewSection extends StatelessWidget {
   final String title;
-  final String subtitle;
-  final IconData icon;
+  final Widget preview;
   final bool isDark;
   final VoidCallback onPin;
 
-  const _WidgetOptionCard({
+  const _WidgetPreviewSection({
     required this.title,
-    required this.subtitle,
-    required this.icon,
+    required this.preview,
     required this.isDark,
     required this.onPin,
   });
@@ -169,43 +562,38 @@ class _WidgetOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor = isDark ? Colors.white : const Color(0xFF1A1C24);
-    final subColor = isDark ? Colors.white60 : Colors.black54;
-
     return GlassCard(
       isDark: isDark,
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Row(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppThemeHelper.accentPurple.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppThemeHelper.accentPurple),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14.5,
+                    color: textColor,
+                  ),
+                ),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppThemeHelper.accentPurple,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                ),
+                onPressed: onPin,
+                child: const Text('Cài ra màn hình',
+                    style: TextStyle(fontSize: 12)),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: textColor)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(fontSize: 12, color: subColor)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppThemeHelper.accentPurple,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
-            onPressed: onPin,
-            child: const Text('Cài', style: TextStyle(fontSize: 12.5)),
-          ),
+          const SizedBox(height: 10),
+          Center(child: preview),
         ],
       ),
     );
