@@ -18,42 +18,65 @@ class LichAmLargeWidgetProvider : AppWidgetProvider() {
     ) {
         try {
             val data = HomeWidgetPlugin.getData(context)
+            val dayMap = WidgetStyleHelper.getTodayMap(data)
             val bgStyle = data.getString("widget_bg_style", "glass_dark")
             val snow = WidgetStyleHelper.isSnow(data)
             val textCol = WidgetStyleHelper.textColor(data, bgStyle)
             val accentCol = WidgetStyleHelper.accentColor(data)
             val sc = WidgetStyleHelper.scale(data.getString("widget_font_scale", "medium"))
-            val isSerif = WidgetStyleHelper.isSerif(data)
-            val lunarMapRaw = data.getString("month_lunar_map", "") ?: ""
-            val layoutId = if (isSerif) R.layout.widget_large_serif else R.layout.widget_large
+            val font = WidgetStyleHelper.fontFamily(data)
+            val lunarMapRaw = WidgetStyleHelper.getMonthLunarMap(data)
+            val layoutId = WidgetStyleHelper.layoutFor("large", font)
+            val cardRes = WidgetStyleHelper.innerCardRes(bgStyle)
+            val pillRes = WidgetStyleHelper.pillRes(bgStyle)
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, layoutId)
                 views.setInt(R.id.widget_root, "setBackgroundResource", WidgetStyleHelper.bgRes(bgStyle, snow))
+                views.setInt(R.id.card_ev_1, "setBackgroundResource", cardRes)
+                views.setInt(R.id.card_ev_2, "setBackgroundResource", cardRes)
+                views.setInt(R.id.card_ev_3, "setBackgroundResource", cardRes)
+                views.setInt(R.id.bar_ev_1, "setBackgroundColor", accentCol)
+                views.setInt(R.id.btn_add_event, "setBackgroundResource", pillRes)
+                views.setInt(R.id.btn_calendar_list, "setBackgroundResource", pillRes)
+
                 if (snow) {
                     views.setViewVisibility(R.id.iv_snow_overlay, View.VISIBLE)
-                    views.setImageViewBitmap(R.id.iv_snow_overlay, WidgetStyleHelper.createSnowOverlayBitmap(560, 400))
+                    views.setImageViewBitmap(R.id.iv_snow_overlay, WidgetStyleHelper.createSnowOverlayBitmap(350f, 252f))
                 } else {
                     views.setViewVisibility(R.id.iv_snow_overlay, View.GONE)
                 }
 
                 views.setImageViewBitmap(
                     R.id.iv_calendar_grid,
-                    WidgetStyleHelper.createMiniCalendarBitmap(isSerif, textCol, lunarMapRaw)
+                    WidgetStyleHelper.createMiniCalendarBitmap(font, textCol, lunarMapRaw)
                 )
-                views.setTextViewText(R.id.tv_month_year, data.getString("solar_month_year", WidgetStyleHelper.fallbackMonthYear()))
-                views.setTextViewText(R.id.tv_lunar_short, data.getString("today_short_header", "Hôm nay"))
-                views.setTextViewText(R.id.tv_event_1_time, data.getString("event_1_time", "09:00"))
-                views.setTextViewText(R.id.tv_event_1, data.getString("event_1_title", "Chạm để mở Lịch Âm"))
-                views.setTextViewText(R.id.tv_event_2_time, data.getString("event_2_time", "14:00"))
-                views.setTextViewText(R.id.tv_event_2, data.getString("event_2_title", ""))
-                views.setTextViewText(R.id.tv_event_3_time, data.getString("event_3_time", "16:00"))
-                views.setTextViewText(R.id.tv_event_3, data.getString("event_3_title", ""))
+                views.setTextViewText(R.id.tv_month_year, WidgetStyleHelper.str(dayMap, data, "solar_month_year", WidgetStyleHelper.fallbackMonthYear()))
+                views.setTextViewText(R.id.tv_lunar_short, WidgetStyleHelper.str(dayMap, data, "today_short_header", "Hôm nay"))
+                views.setTextViewText(R.id.tv_event_1_time, WidgetStyleHelper.str(dayMap, data, "event_1_time", "Lịch trình"))
+                views.setTextViewText(R.id.tv_event_1, WidgetStyleHelper.str(dayMap, data, "event_1_title", "Chạm để mở Lịch Âm"))
+                views.setTextViewText(R.id.tv_event_2_time, WidgetStyleHelper.str(dayMap, data, "event_2_time", "Ghi chú"))
+                views.setTextViewText(R.id.tv_event_2, WidgetStyleHelper.str(dayMap, data, "event_2_title", ""))
+                views.setTextViewText(R.id.tv_event_3_time, WidgetStyleHelper.str(dayMap, data, "event_3_time", "Công việc"))
+                views.setTextViewText(R.id.tv_event_3, WidgetStyleHelper.str(dayMap, data, "event_3_title", ""))
 
                 views.setTextColor(R.id.tv_month_year, textCol)
-                views.setTextColor(R.id.tv_event_1, textCol)
                 views.setTextColor(R.id.tv_lunar_short, accentCol)
+                views.setTextColor(R.id.tv_event_1_time, accentCol)
+                views.setTextColor(R.id.tv_event_1, textCol)
+                views.setTextColor(R.id.tv_event_2, WidgetStyleHelper.withAlpha(textCol, 0xE0))
+                views.setTextColor(R.id.tv_event_3, WidgetStyleHelper.withAlpha(textCol, 0xC0))
+                views.setTextColor(R.id.btn_add_event, textCol)
+                views.setTextColor(R.id.btn_calendar_list, WidgetStyleHelper.withAlpha(textCol, 0xE0))
+
+                views.setTextViewTextSize(R.id.tv_month_year, TypedValue.COMPLEX_UNIT_SP, 12.5f * sc)
+                views.setTextViewTextSize(R.id.tv_lunar_short, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+                views.setTextViewTextSize(R.id.tv_event_1_time, TypedValue.COMPLEX_UNIT_SP, 9.5f * sc)
                 views.setTextViewTextSize(R.id.tv_event_1, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+                views.setTextViewTextSize(R.id.tv_event_2_time, TypedValue.COMPLEX_UNIT_SP, 9.5f * sc)
+                views.setTextViewTextSize(R.id.tv_event_2, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
+                views.setTextViewTextSize(R.id.tv_event_3_time, TypedValue.COMPLEX_UNIT_SP, 9.5f * sc)
+                views.setTextViewTextSize(R.id.tv_event_3, TypedValue.COMPLEX_UNIT_SP, 11f * sc)
 
                 val intent = Intent(context, MainActivity::class.java)
                 val pendingIntent = PendingIntent.getActivity(

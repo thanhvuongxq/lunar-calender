@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import '../models/calendar_models.dart';
-import '../services/lunar_helper.dart';
 import '../services/widget_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/widget_previews.dart';
 
 class ProfileTab extends StatelessWidget {
   final AppSettings settings;
   final WidgetStyleSettings widgetStyle;
+  final List<CalendarEvent> events;
+  final List<TodoTask> tasks;
   final ValueChanged<AppSettings> onUpdateSettings;
   final ValueChanged<WidgetStyleSettings> onUpdateWidgetStyle;
   final VoidCallback onOpenWallpaper;
@@ -16,6 +18,8 @@ class ProfileTab extends StatelessWidget {
     super.key,
     required this.settings,
     required this.widgetStyle,
+    required this.events,
+    required this.tasks,
     required this.onUpdateSettings,
     required this.onUpdateWidgetStyle,
     required this.onOpenWallpaper,
@@ -39,32 +43,6 @@ class ProfileTab extends StatelessWidget {
     await WidgetService.pinWidget(providerName);
   }
 
-  Color _widgetBgColor() {
-    switch (widgetStyle.bgStyle) {
-      case 'oled_black':
-        return const Color(0xF208090E);
-      case 'purple_night':
-        return const Color(0xE820183B);
-      case 'christmas_snow':
-        return const Color(0xE8162238);
-      case 'light_glass':
-        return const Color(0xF2F5F4FA);
-      default:
-        return const Color(0xE6151B2E);
-    }
-  }
-
-  double _fontScaleMultiplier() {
-    switch (widgetStyle.fontScale) {
-      case 'small':
-        return 0.88;
-      case 'large':
-        return 1.14;
-      default:
-        return 1.0;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = settings.isDarkMode;
@@ -72,17 +50,10 @@ class ProfileTab extends StatelessWidget {
     final subColor = isDark ? Colors.white60 : Colors.black54;
 
     final now = DateTime.now();
-    final lunar = LunarHelper.solarToLunar(now.day, now.month, now.year);
-    final canChi = LunarHelper.getCanChiYear(lunar.year);
-
-    final wBg = _widgetBgColor();
-    final wText = widgetStyle.bgStyle == 'light_glass' &&
-            widgetStyle.textColorValue == 0xFFFFFFFF
-        ? const Color(0xFF1A1C24)
-        : Color(widgetStyle.textColorValue);
-    final wAccent = Color(widgetStyle.accentColorValue);
-    final fScale = _fontScaleMultiplier();
-    final wFontFamily = AppThemeHelper.resolveFontFamily(widgetStyle.fontFamily);
+    final look = WidgetLook(widgetStyle);
+    final todayData = WidgetService.buildDay(
+        DateTime(now.year, now.month, now.day), events, tasks);
+    final monthCells = WidgetService.buildMonthCells(now.year, now.month);
 
     return SafeArea(
       bottom: false,
@@ -369,57 +340,7 @@ class ProfileTab extends StatelessWidget {
               WidgetService.androidSmallProvider,
               'Lịch Âm Nhỏ (2x2)',
             ),
-            preview: _snowDecoratedBox(
-              wBg: wBg,
-              snow: widgetStyle.snowEnabled,
-              width: 176,
-              child: Column(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: wText.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Hôm nay • ${now.day} Th${now.month}',
-                      style: TextStyle(
-                          fontSize: 10 * fScale,
-                          color: wText,
-                          fontFamily: wFontFamily),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${now.day}',
-                    style: TextStyle(
-                      fontSize: 34 * fScale,
-                      fontWeight: FontWeight.bold,
-                      color: wText,
-                      fontFamily: wFontFamily,
-                    ),
-                  ),
-                  Text(
-                    '${lunar.day}/${lunar.month} Âm lịch',
-                    style: TextStyle(
-                      fontSize: 12 * fScale,
-                      fontWeight: FontWeight.w600,
-                      color: wAccent,
-                      fontFamily: wFontFamily,
-                    ),
-                  ),
-                  Text(
-                    'Năm $canChi',
-                    style: TextStyle(
-                      fontSize: 10.5 * fScale,
-                      color: wText.withValues(alpha: 0.65),
-                      fontFamily: wFontFamily,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            preview: SmallWidgetPreview(look: look, data: todayData),
           ),
 
           // Preview + Pin Widget 4x2
@@ -431,74 +352,7 @@ class ProfileTab extends StatelessWidget {
               WidgetService.androidMediumProvider,
               'Lịch Âm Vừa (4x2)',
             ),
-            preview: _snowDecoratedBox(
-              wBg: wBg,
-              snow: widgetStyle.snowEnabled,
-              width: double.infinity,
-              child: Row(
-                children: [
-                  Container(
-                    width: 88,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: wText.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          '${now.day}',
-                          style: TextStyle(
-                            fontSize: 28 * fScale,
-                            fontWeight: FontWeight.bold,
-                            color: wText,
-                            fontFamily: wFontFamily,
-                          ),
-                        ),
-                        Text(
-                          'Th${now.month}, ${now.year}',
-                          style: TextStyle(
-                              fontSize: 10 * fScale,
-                              color: wText.withValues(alpha: 0.7),
-                              fontFamily: wFontFamily),
-                        ),
-                        Text(
-                          '${lunar.day}/${lunar.month} Âm',
-                          style: TextStyle(
-                            fontSize: 10.5 * fScale,
-                            color: wAccent,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: wFontFamily,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Sự kiện tiếp theo',
-                          style: TextStyle(
-                            fontSize: 11 * fScale,
-                            color: wText.withValues(alpha: 0.7),
-                            fontFamily: wFontFamily,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        _previewEventBar('09:00 Họp giao ban đầu tuần',
-                            wAccent, wText, fScale, wFontFamily),
-                        const SizedBox(height: 5),
-                        _previewEventBar('14:00 Review dự án & UI',
-                            const Color(0xFF29B6F6), wText, fScale, wFontFamily),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            preview: MediumWidgetPreview(look: look, data: todayData),
           ),
 
           // Preview + Pin Widget 4x3
@@ -510,116 +364,21 @@ class ProfileTab extends StatelessWidget {
               WidgetService.androidLargeProvider,
               'Lịch Âm Lớn (4x3)',
             ),
-            preview: _snowDecoratedBox(
-              wBg: wBg,
-              snow: widgetStyle.snowEnabled,
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '${now.day}',
-                        style: TextStyle(
-                          fontSize: 28 * fScale,
-                          fontWeight: FontWeight.bold,
-                          color: wText,
-                          fontFamily: wFontFamily,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Tháng ${now.month}, ${now.year}',
-                            style: TextStyle(
-                                fontSize: 13 * fScale,
-                                fontWeight: FontWeight.bold,
-                                color: wText,
-                                fontFamily: wFontFamily),
-                          ),
-                          Text(
-                            '${lunar.day}/${lunar.month} Âm lịch • Năm $canChi',
-                            style: TextStyle(
-                                fontSize: 11 * fScale,
-                                color: wAccent,
-                                fontFamily: wFontFamily),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _previewEventBar('09:00 Họp giao ban đầu tuần', wAccent,
-                      wText, fScale, wFontFamily),
-                  const SizedBox(height: 5),
-                  _previewEventBar('14:00 Review dự án & Thiết kế UI',
-                      const Color(0xFF29B6F6), wText, fScale, wFontFamily),
-                  const SizedBox(height: 5),
-                  _previewEventBar('Việc cần làm hôm nay',
-                      const Color(0xFFE066FF), wText, fScale, wFontFamily),
-                ],
-              ),
+            preview: LargeWidgetPreview(
+              look: look,
+              data: todayData,
+              monthCells: monthCells,
+              today: now,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 8),
+            child: Text(
+              'Bản xem trước dùng đúng dữ liệu hôm nay (sự kiện, công việc, ngày lễ, nghỉ bù) và đúng giao diện của widget ngoài màn hình chính. Widget tự cập nhật khi bạn thay đổi và tự sang ngày mới.',
+              style: TextStyle(fontSize: 11.5, color: subColor),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _snowDecoratedBox({
-    required Color wBg,
-    required bool snow,
-    required double width,
-    required Widget child,
-  }) {
-    return Container(
-      width: width,
-      decoration: BoxDecoration(
-        color: wBg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: snow ? Colors.white.withValues(alpha: 0.45) : Colors.white24,
-          width: snow ? 1.5 : 1,
-        ),
-      ),
-      child: Stack(
-        children: [
-          Padding(padding: const EdgeInsets.all(14), child: child),
-          if (snow) ...[
-            const Positioned(
-              top: 6,
-              right: 10,
-              child: Text('❄️', style: TextStyle(fontSize: 13)),
-            ),
-            const Positioned(
-              bottom: 6,
-              left: 10,
-              child: Text('❄️', style: TextStyle(fontSize: 11)),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _previewEventBar(String text, Color accent, Color textColor,
-      double scale, String? fontFamily) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: textColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: accent, width: 3)),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-            fontSize: 11 * scale, color: textColor, fontFamily: fontFamily),
       ),
     );
   }

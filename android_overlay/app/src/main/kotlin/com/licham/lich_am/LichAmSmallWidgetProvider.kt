@@ -17,7 +17,12 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetPlugin
+import org.json.JSONObject
 import java.util.Calendar
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
 
 internal object WidgetStyleHelper {
     fun bgRes(style: String?, snow: Boolean): Int {
@@ -32,15 +37,30 @@ internal object WidgetStyleHelper {
         }
     }
 
+    fun isLight(style: String?): Boolean = style == "light_glass"
+
+    fun innerCardRes(style: String?): Int =
+        if (isLight(style)) R.drawable.widget_inner_card_light else R.drawable.widget_inner_card
+
+    fun pillRes(style: String?): Int =
+        if (isLight(style)) R.drawable.widget_pill_bg_light else R.drawable.widget_pill_bg
+
     fun textColor(data: SharedPreferences, style: String?): Int {
-        if (style == "light_glass") return Color.parseColor("#1A1C24")
-        return try {
+        val col = try {
             val hex = data.getString("widget_text_color_hex", null)
             if (hex != null) Color.parseColor(hex) else Color.WHITE
         } catch (_: Exception) {
             Color.WHITE
         }
+        return if (isLight(style) && col == Color.WHITE) {
+            Color.parseColor("#FF1A1C24")
+        } else {
+            col
+        }
     }
+
+    fun withAlpha(color: Int, alpha: Int): Int =
+        Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
     fun accentColor(data: SharedPreferences): Int {
         return try {
@@ -57,12 +77,11 @@ internal object WidgetStyleHelper {
         else -> 1.0f
     }
 
-    fun isSerif(data: SharedPreferences): Boolean {
+    fun fontFamily(data: SharedPreferences): String {
         return try {
-            val f = data.getString("widget_font_family", "sans")
-            f == "serif" || f == "cursive"
+            data.getString("widget_font_family", "sans") ?: "sans"
         } catch (_: Exception) {
-            false
+            "sans"
         }
     }
 
@@ -72,6 +91,85 @@ internal object WidgetStyleHelper {
         } catch (_: Exception) {
             true
         }
+    }
+
+    fun layoutFor(size: String, font: String): Int = when (size) {
+        "small" -> when (font) {
+            "serif" -> R.layout.widget_small_serif
+            "monospace" -> R.layout.widget_small_mono
+            "cursive" -> R.layout.widget_small_cursive
+            else -> R.layout.widget_small
+        }
+        "medium" -> when (font) {
+            "serif" -> R.layout.widget_medium_serif
+            "monospace" -> R.layout.widget_medium_mono
+            "cursive" -> R.layout.widget_medium_cursive
+            else -> R.layout.widget_medium
+        }
+        else -> when (font) {
+            "serif" -> R.layout.widget_large_serif
+            "monospace" -> R.layout.widget_large_mono
+            "cursive" -> R.layout.widget_large_cursive
+            else -> R.layout.widget_large
+        }
+    }
+
+    fun todayIso(): String {
+        val c = Calendar.getInstance()
+        return String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            c.get(Calendar.YEAR),
+            c.get(Calendar.MONTH) + 1,
+            c.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    fun todayMonthKey(): String {
+        val c = Calendar.getInstance()
+        return String.format(
+            Locale.US,
+            "month_map_%04d-%02d",
+            c.get(Calendar.YEAR),
+            c.get(Calendar.MONTH) + 1
+        )
+    }
+
+    /**
+     * Trả về bản đồ chuỗi cho ngày hôm nay. Ưu tiên dữ liệu đã tính trước trong
+     * `widget_days_json[YYYY-MM-DD]` để widget tự sang ngày mới đúng dù chưa mở app.
+     */
+    fun getTodayMap(data: SharedPreferences): Map<String, String> {
+        val result = mutableMapOf<String, String>()
+        val raw = data.getString("widget_days_json", null)
+        if (!raw.isNullOrEmpty()) {
+            try {
+                val root = JSONObject(raw)
+                val iso = todayIso()
+                if (root.has(iso)) {
+                    val obj = root.getJSONObject(iso)
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        result[k] = obj.optString(k, "")
+                    }
+                    return result
+                }
+            } catch (_: Exception) {}
+        }
+        return result
+    }
+
+    fun str(dayMap: Map<String, String>, data: SharedPreferences, key: String, fallback: String): String {
+        val v = dayMap[key]
+        if (v != null) return v
+        return data.getString(key, fallback) ?: fallback
+    }
+
+    fun getMonthLunarMap(data: SharedPreferences): String {
+        val keyed = data.getString(todayMonthKey(), null)
+        if (!keyed.isNullOrEmpty()) return keyed
+        return data.getString("month_lunar_map", "") ?: ""
     }
 
     fun fallbackDay(): String = Calendar.getInstance().get(Calendar.DAY_OF_MONTH).toString()
@@ -86,65 +184,115 @@ internal object WidgetStyleHelper {
         return "Tháng ${c.get(Calendar.MONTH) + 1}, ${c.get(Calendar.YEAR)}"
     }
 
-    fun createSnowOverlayBitmap(width: Int, height: Int): Bitmap {
-        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    /**
+     * Khớp 1:1 với WidgetSnowPainter bên Flutter (tính theo đơn vị dp, nhân 2x cho nét).
+     */
+    fun createSnowOverlayBitmap(wDp: Float, hDp: Float): Bitmap {
+        val density = 2f
+        val bmp = Bitmap.createBitmap(
+            (wDp * density).toInt(),
+            (hDp * density).toInt(),
+            Bitmap.Config.ARGB_8888
+        )
         val canvas = Canvas(bmp)
-        val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        canvas.scale(density, density)
+
+        val snow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(215, 240, 248, 255)
             style = Paint.Style.FILL
         }
-        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(95, 255, 230, 160)
             style = Paint.Style.FILL
         }
+        val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(200, 240, 248, 255)
+            strokeWidth = 1f
+            strokeCap = Paint.Cap.ROUND
+            style = Paint.Style.STROKE
+        }
 
-        val topLeft = Path().apply {
-            moveTo(0f, 34f)
-            quadTo(0f, 0f, 36f, 0f)
-            lineTo(width * 0.34f, 0f)
-            cubicTo(width * 0.28f, 15f, 32f, 11f, 10f, 32f)
+        val n = max(4, (wDp / 34f).toInt())
+        val seg = wDp / n
+        val top = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(wDp, 0f)
+            lineTo(wDp, 7f)
+            for (i in n - 1 downTo 0) {
+                val x0 = seg * (i + 1)
+                val x1 = seg * i
+                quadTo((x0 + x1) / 2f, if (i % 2 == 0) 16f else 13f, x1, 7f)
+            }
             close()
         }
-        canvas.drawPath(topLeft, snowPaint)
+        canvas.drawPath(top, snow)
 
-        val topRight = Path().apply {
-            moveTo(width * 0.68f, 0f)
-            lineTo(width - 34f, 0f)
-            quadTo(width.toFloat(), 0f, width.toFloat(), 34f)
-            cubicTo(width - 14f, 20f, width * 0.78f, 16f, width * 0.68f, 0f)
+        val br = Path().apply {
+            moveTo(wDp * 0.55f, hDp)
+            quadTo(wDp * 0.72f, hDp - 11f, wDp * 0.86f, hDp - 12f)
+            quadTo(wDp * 0.95f, hDp - 13f, wDp, hDp - 17f)
+            lineTo(wDp, hDp)
             close()
         }
-        canvas.drawPath(topRight, snowPaint)
+        canvas.drawPath(br, snow)
 
-        val bottomRight = Path().apply {
-            moveTo(width * 0.65f, height.toFloat())
-            lineTo(width - 30f, height.toFloat())
-            quadTo(width.toFloat(), height.toFloat(), width.toFloat(), height - 30f)
-            cubicTo(width - 16f, height - 13f, width * 0.76f, height - 13f, width * 0.65f, height.toFloat())
+        val bl = Path().apply {
+            moveTo(0f, hDp - 9f)
+            quadTo(wDp * 0.14f, hDp - 13f, wDp * 0.3f, hDp)
+            lineTo(0f, hDp)
             close()
         }
-        canvas.drawPath(bottomRight, snowPaint)
+        canvas.drawPath(bl, snow)
 
         val flakes = arrayOf(
-            floatArrayOf(0.12f, 0.22f, 3.5f),
-            floatArrayOf(0.86f, 0.16f, 4.2f),
-            floatArrayOf(0.24f, 0.74f, 3.0f),
-            floatArrayOf(0.76f, 0.68f, 3.6f),
-            floatArrayOf(0.52f, 0.12f, 2.8f),
-            floatArrayOf(0.92f, 0.48f, 2.6f),
-            floatArrayOf(0.08f, 0.56f, 2.5f)
+            floatArrayOf(0.12f, 0.30f, 1.6f),
+            floatArrayOf(0.86f, 0.26f, 2.0f),
+            floatArrayOf(0.24f, 0.74f, 1.4f),
+            floatArrayOf(0.70f, 0.62f, 1.7f),
+            floatArrayOf(0.50f, 0.20f, 1.3f),
+            floatArrayOf(0.93f, 0.50f, 1.2f),
+            floatArrayOf(0.06f, 0.56f, 1.2f),
+            floatArrayOf(0.38f, 0.88f, 1.0f),
+            floatArrayOf(0.62f, 0.40f, 1.0f)
         )
         for (f in flakes) {
-            val cx = width * f[0]
-            val cy = height * f[1]
-            val r = f[2]
-            canvas.drawCircle(cx, cy, r * 2.2f, glowPaint)
-            canvas.drawCircle(cx, cy, r, snowPaint)
+            val cx = wDp * f[0]
+            val cy = hDp * f[1]
+            canvas.drawCircle(cx, cy, f[2] * 2.2f, glow)
+            canvas.drawCircle(cx, cy, f[2], snow)
+        }
+
+        val stars = arrayOf(
+            floatArrayOf(0.90f, 0.17f, 5.0f),
+            floatArrayOf(0.08f, 0.38f, 4.0f),
+            floatArrayOf(0.78f, 0.82f, 4.5f)
+        )
+        for (s in stars) {
+            val cx = wDp * s[0]
+            val cy = hDp * s[1]
+            val r = s[2]
+            for (k in 0 until 3) {
+                val a = Math.PI / 3.0 * k + Math.PI / 2.0
+                val dx = (cos(a) * r).toFloat()
+                val dy = (sin(a) * r).toFloat()
+                canvas.drawLine(cx - dx, cy - dy, cx + dx, cy + dy, starPaint)
+            }
         }
         return bmp
     }
 
-    fun createMiniCalendarBitmap(isSerif: Boolean, textCol: Int, lunarMapRaw: String): Bitmap {
+    private fun resolveTypeface(font: String): Typeface = when (font) {
+        "serif" -> Typeface.SERIF
+        "monospace" -> Typeface.MONOSPACE
+        "cursive" -> Typeface.create("cursive", Typeface.NORMAL)
+        else -> Typeface.SANS_SERIF
+    }
+
+    /**
+     * Khớp 1:1 với MiniCalendarPainter bên Flutter (flag: 0 thường, 1 đặc biệt,
+     * 2 ngày nghỉ lễ/bù, 3 ngày đi làm bù).
+     */
+    fun createMiniCalendarBitmap(font: String, textCol: Int, lunarMapRaw: String): Bitmap {
         val w = 390
         val h = 340
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -163,12 +311,18 @@ internal object WidgetStyleHelper {
 
         val lunarEntries = if (lunarMapRaw.isNotEmpty()) lunarMapRaw.split(",") else emptyList()
 
-        val tf = if (isSerif) Typeface.SERIF else Typeface.SANS_SERIF
+        val tf = resolveTypeface(font)
+        val red = Color.parseColor("#FFEF7A7A")
+        val gold = Color.parseColor("#FFE0A94E")
+
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(180, Color.red(textCol), Color.green(textCol), Color.blue(textCol))
+            color = withAlpha(textCol, 180)
             textSize = 20f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(tf, Typeface.BOLD)
+        }
+        val headerSunPaint = Paint(headerPaint).apply {
+            color = withAlpha(red, 200)
         }
         val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = textCol
@@ -176,20 +330,23 @@ internal object WidgetStyleHelper {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(tf, Typeface.BOLD)
         }
+        val sunPaint = Paint(dayPaint).apply { color = red }
+
         val lunarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(165, Color.red(textCol), Color.green(textCol), Color.blue(textCol))
+            color = withAlpha(textCol, 165)
             textSize = 13.5f
             textAlign = Paint.Align.CENTER
             typeface = tf
         }
-        val goldLunarPaint = Paint(lunarPaint).apply {
-            color = Color.parseColor("#FFE0A94E")
-        }
-        val sunPaint = Paint(dayPaint).apply {
-            color = Color.parseColor("#FFEF7A7A")
-        }
+        val goldLunarPaint = Paint(lunarPaint).apply { color = gold }
+        val redLunarPaint = Paint(lunarPaint).apply { color = red }
+
         val todayBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#FF7C5CFC")
+            style = Paint.Style.FILL
+        }
+        val offBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#33EF5350")
             style = Paint.Style.FILL
         }
         val goldBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -197,11 +354,20 @@ internal object WidgetStyleHelper {
             style = Paint.Style.STROKE
             strokeWidth = 2f
         }
+        val makeupDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FF29B6F6")
+            style = Paint.Style.FILL
+        }
 
         val colW = w / 7f
         val headers = arrayOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
         for (i in 0 until 7) {
-            canvas.drawText(headers[i], colW * i + colW / 2f, 22f, headerPaint)
+            canvas.drawText(
+                headers[i],
+                colW * i + colW / 2f,
+                22f,
+                if (i == 6) headerSunPaint else headerPaint
+            )
         }
 
         val startY = 34f
@@ -214,24 +380,34 @@ internal object WidgetStyleHelper {
             val cy = startY + rowH * r + rowH / 2f
 
             var lunarLabel = ""
-            var isSpecial = false
+            var flag = 0
             if (d - 1 < lunarEntries.size) {
                 val parts = lunarEntries[d - 1].split(":")
                 if (parts.isNotEmpty()) lunarLabel = parts[0]
-                if (parts.size > 1) isSpecial = parts[1] == "1"
+                if (parts.size > 1) flag = parts[1].toIntOrNull() ?: 0
             }
 
             val box = RectF(cx - 22f, cy - 22f, cx + 22f, cy + 22f)
             if (d == today) {
                 canvas.drawRoundRect(box, 10f, 10f, todayBgPaint)
-            } else if (isSpecial) {
+            } else if (flag == 2) {
+                canvas.drawRoundRect(box, 10f, 10f, offBgPaint)
+            } else if (flag == 1) {
                 canvas.drawRoundRect(box, 10f, 10f, goldBorderPaint)
             }
+            if (flag == 3 && d != today) {
+                canvas.drawCircle(cx + 17f, cy - 17f, 3.5f, makeupDotPaint)
+            }
 
-            val p = if (d == today) dayPaint else if (c == 6) sunPaint else dayPaint
+            val p = if (d == today) dayPaint else if (c == 6 || flag == 2) sunPaint else dayPaint
             canvas.drawText(d.toString(), cx, cy - 1f, p)
             if (lunarLabel.isNotEmpty()) {
-                val lp = if (isSpecial && d != today) goldLunarPaint else lunarPaint
+                val lp = when {
+                    d == today -> lunarPaint
+                    flag == 2 -> redLunarPaint
+                    flag == 1 -> goldLunarPaint
+                    else -> lunarPaint
+                }
                 canvas.drawText(lunarLabel, cx, cy + 16f, lp)
             }
         }
@@ -247,36 +423,50 @@ class LichAmSmallWidgetProvider : AppWidgetProvider() {
     ) {
         try {
             val data = HomeWidgetPlugin.getData(context)
+            val dayMap = WidgetStyleHelper.getTodayMap(data)
             val bgStyle = data.getString("widget_bg_style", "glass_dark")
             val snow = WidgetStyleHelper.isSnow(data)
             val textCol = WidgetStyleHelper.textColor(data, bgStyle)
             val accentCol = WidgetStyleHelper.accentColor(data)
             val sc = WidgetStyleHelper.scale(data.getString("widget_font_scale", "medium"))
-            val layoutId = if (WidgetStyleHelper.isSerif(data)) R.layout.widget_small_serif else R.layout.widget_small
+            val font = WidgetStyleHelper.fontFamily(data)
+            val layoutId = WidgetStyleHelper.layoutFor("small", font)
+            val pillRes = WidgetStyleHelper.pillRes(bgStyle)
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, layoutId)
                 views.setInt(R.id.widget_root, "setBackgroundResource", WidgetStyleHelper.bgRes(bgStyle, snow))
+                views.setInt(R.id.tv_weekday, "setBackgroundResource", pillRes)
+                views.setInt(R.id.tv_event_1, "setBackgroundResource", pillRes)
+                views.setInt(R.id.divider_line, "setBackgroundColor", WidgetStyleHelper.withAlpha(textCol, 0x26))
+
                 if (snow) {
                     views.setViewVisibility(R.id.iv_snow_overlay, View.VISIBLE)
-                    views.setImageViewBitmap(R.id.iv_snow_overlay, WidgetStyleHelper.createSnowOverlayBitmap(320, 320))
+                    views.setImageViewBitmap(R.id.iv_snow_overlay, WidgetStyleHelper.createSnowOverlayBitmap(168f, 168f))
                 } else {
                     views.setViewVisibility(R.id.iv_snow_overlay, View.GONE)
                 }
 
-                views.setTextViewText(R.id.tv_solar_day, data.getString("solar_day", WidgetStyleHelper.fallbackDay()))
-                views.setTextViewText(R.id.tv_weekday, data.getString("weekday_short", WidgetStyleHelper.fallbackWeekday()))
-                views.setTextViewText(R.id.tv_lunar_short, data.getString("lunar_date_short", "Lịch Âm"))
-                views.setTextViewText(R.id.tv_canchi, data.getString("lunar_canchi", ""))
-                views.setTextViewText(R.id.tv_next_header, data.getString("next_event_header", "Sự kiện tiếp theo"))
-                views.setTextViewText(R.id.tv_event_1, "• " + (data.getString("event_1_short", "Chạm để mở Lịch Âm") ?: ""))
+                views.setTextViewText(R.id.tv_solar_day, WidgetStyleHelper.str(dayMap, data, "solar_day", WidgetStyleHelper.fallbackDay()))
+                views.setTextViewText(R.id.tv_weekday, WidgetStyleHelper.str(dayMap, data, "weekday_short", WidgetStyleHelper.fallbackWeekday()))
+                views.setTextViewText(R.id.tv_lunar_short, WidgetStyleHelper.str(dayMap, data, "lunar_date_short", "Lịch Âm"))
+                views.setTextViewText(R.id.tv_canchi, WidgetStyleHelper.str(dayMap, data, "lunar_canchi", ""))
+                views.setTextViewText(R.id.tv_next_header, WidgetStyleHelper.str(dayMap, data, "next_event_header", "Sự kiện tiếp theo"))
+                views.setTextViewText(R.id.tv_event_1, "• " + WidgetStyleHelper.str(dayMap, data, "event_1_short", "Chạm để mở Lịch Âm"))
 
-                views.setTextColor(R.id.tv_solar_day, textCol)
                 views.setTextColor(R.id.tv_weekday, textCol)
-                views.setTextColor(R.id.tv_event_1, textCol)
+                views.setTextColor(R.id.tv_solar_day, textCol)
                 views.setTextColor(R.id.tv_lunar_short, accentCol)
+                views.setTextColor(R.id.tv_canchi, WidgetStyleHelper.withAlpha(textCol, 0xB8))
+                views.setTextColor(R.id.tv_next_header, WidgetStyleHelper.withAlpha(textCol, 0xCC))
+                views.setTextColor(R.id.tv_event_1, textCol)
+
+                views.setTextViewTextSize(R.id.tv_weekday, TypedValue.COMPLEX_UNIT_SP, 10.5f * sc)
                 views.setTextViewTextSize(R.id.tv_solar_day, TypedValue.COMPLEX_UNIT_SP, 34f * sc)
                 views.setTextViewTextSize(R.id.tv_lunar_short, TypedValue.COMPLEX_UNIT_SP, 11.5f * sc)
+                views.setTextViewTextSize(R.id.tv_canchi, TypedValue.COMPLEX_UNIT_SP, 10f * sc)
+                views.setTextViewTextSize(R.id.tv_next_header, TypedValue.COMPLEX_UNIT_SP, 9.5f * sc)
+                views.setTextViewTextSize(R.id.tv_event_1, TypedValue.COMPLEX_UNIT_SP, 10.5f * sc)
 
                 val intent = Intent(context, MainActivity::class.java)
                 val pendingIntent = PendingIntent.getActivity(

@@ -23,6 +23,7 @@
             android:layout_weight="1"
             android:orientation="horizontal">
 
+            <!-- Bên trái: Lịch tháng mini vẽ bằng Canvas (có cả Dương & Âm) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -37,7 +38,7 @@
                     android:textColor="#FFFFFF"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
-                    android:typeface="serif" />
+            android:fontFamily="serif" />
 
                 <ImageView
                     android:id="@+id/iv_calendar_grid"
@@ -48,6 +49,7 @@
                     android:scaleType="fitCenter" />
             </LinearLayout>
 
+            <!-- Bên phải: Hôm nay + 3 thẻ sự kiện 2 dòng -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -65,9 +67,10 @@
                     android:textColor="#FFE0A94E"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:typeface="serif" />
+            android:fontFamily="serif" />
 
                 <LinearLayout
+                    android:id="@+id/card_ev_1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
@@ -76,9 +79,11 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/bar_ev_1"
                         android:layout_width="3dp"
                         android:layout_height="match_parent"
-                        android:background="#FF7C5CFC" />
+                        android:background="#FF7C5CFC"
+            android:fontFamily="serif" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -94,7 +99,7 @@
                             android:textColor="#FF9E86FF"
                             android:textSize="9.5sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
 
                         <TextView
                             android:id="@+id/tv_event_1"
@@ -106,11 +111,12 @@
                             android:textColor="#FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/card_ev_2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -121,7 +127,8 @@
                     <TextView
                         android:layout_width="3dp"
                         android:layout_height="match_parent"
-                        android:background="#FF29B6F6" />
+                        android:background="#FF29B6F6"
+            android:fontFamily="serif" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -137,7 +144,7 @@
                             android:textColor="#FF4FC3F7"
                             android:textSize="9.5sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
 
                         <TextView
                             android:id="@+id/tv_event_2"
@@ -149,11 +156,12 @@
                             android:textColor="#E0FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/card_ev_3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -164,7 +172,8 @@
                     <TextView
                         android:layout_width="3dp"
                         android:layout_height="match_parent"
-                        android:background="#FFE066FF" />
+                        android:background="#FFE066FF"
+            android:fontFamily="serif" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -180,7 +189,7 @@
                             android:textColor="#FFE080FF"
                             android:textSize="9.5sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
 
                         <TextView
                             android:id="@+id/tv_event_3"
@@ -192,12 +201,13 @@
                             android:textColor="#C0FFFFFF"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:typeface="serif" />
+            android:fontFamily="serif" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Hàng đáy giống Ảnh 5: + Thêm sự kiện & icon -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -206,6 +216,7 @@
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/btn_add_event"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/widget_pill_bg"
@@ -216,14 +227,16 @@
                 android:text="+ Thêm sự kiện"
                 android:textColor="#FFFFFF"
                 android:textSize="10.5sp"
-                android:typeface="serif" />
+            android:fontFamily="serif" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+            android:fontFamily="serif" />
 
             <TextView
+                android:id="@+id/btn_calendar_list"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/widget_pill_bg"
@@ -233,7 +246,8 @@
                 android:paddingBottom="4dp"
                 android:text="📅  ≡"
                 android:textColor="#E0FFFFFF"
-                android:textSize="10.5sp" />
+                android:textSize="10.5sp"
+            android:fontFamily="serif" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

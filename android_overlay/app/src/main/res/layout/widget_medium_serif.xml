@@ -25,6 +25,7 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:id="@+id/card_date"
                 android:layout_width="92dp"
                 android:layout_height="84dp"
                 android:background="@drawable/widget_inner_card"
@@ -39,7 +40,7 @@
                     android:textColor="#E0FFFFFF"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:typeface="serif" />
+            android:fontFamily="serif" />
 
                 <TextView
                     android:id="@+id/tv_solar_day"
@@ -49,7 +50,7 @@
                     android:textColor="#FFFFFF"
                     android:textSize="32sp"
                     android:textStyle="bold"
-                    android:typeface="serif" />
+            android:fontFamily="serif" />
             </LinearLayout>
 
             <TextView
@@ -61,7 +62,7 @@
                 android:textColor="#FFFFFF"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                android:typeface="serif" />
+            android:fontFamily="serif" />
 
             <TextView
                 android:id="@+id/tv_lunar_short"
@@ -72,7 +73,7 @@
                 android:text=""
                 android:textColor="#FFE0A94E"
                 android:textSize="9.5sp"
-                android:typeface="serif" />
+            android:fontFamily="serif" />
         </LinearLayout>
 
         <LinearLayout
@@ -98,17 +99,20 @@
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:typeface="serif" />
+            android:fontFamily="serif" />
 
                 <TextView
+                    android:id="@+id/tv_header_icons"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="📅  +"
                     android:textColor="#CCFFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+            android:fontFamily="serif" />
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/card_ev_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -117,9 +121,11 @@
                 android:padding="6dp">
 
                 <TextView
+                    android:id="@+id/bar_ev_1"
                     android:layout_width="3dp"
                     android:layout_height="match_parent"
-                    android:background="#FF7C5CFC" />
+                    android:background="#FF7C5CFC"
+            android:fontFamily="serif" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -135,7 +141,7 @@
                         android:textColor="#FF9E86FF"
                         android:textSize="10sp"
                         android:textStyle="bold"
-                        android:typeface="serif" />
+            android:fontFamily="serif" />
 
                     <TextView
                         android:id="@+id/tv_event_1"
@@ -147,11 +153,12 @@
                         android:textColor="#FFFFFF"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
-                        android:typeface="serif" />
+            android:fontFamily="serif" />
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/card_ev_2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -162,7 +169,8 @@
                 <TextView
                     android:layout_width="3dp"
                     android:layout_height="match_parent"
-                    android:background="#FF29B6F6" />
+                    android:background="#FF29B6F6"
+            android:fontFamily="serif" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -178,7 +186,7 @@
                         android:textColor="#FF4FC3F7"
                         android:textSize="10sp"
                         android:textStyle="bold"
-                        android:typeface="serif" />
+            android:fontFamily="serif" />
 
                     <TextView
                         android:id="@+id/tv_event_2"
@@ -190,7 +198,7 @@
                         android:textColor="#E0FFFFFF"
                         android:textSize="11.5sp"
                         android:textStyle="bold"
-                        android:typeface="serif" />
+            android:fontFamily="serif" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -202,7 +210,7 @@
                 android:text=""
                 android:textColor="#99FFFFFF"
                 android:textSize="10sp"
-                android:typeface="serif" />
+            android:fontFamily="serif" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -31,7 +31,7 @@
             android:textColor="#FFFFFF"
             android:textSize="10.5sp"
             android:textStyle="bold"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
 
         <TextView
             android:id="@+id/tv_solar_day"
@@ -42,7 +42,7 @@
             android:textColor="#FFFFFF"
             android:textSize="34sp"
             android:textStyle="bold"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
 
         <TextView
             android:id="@+id/tv_lunar_short"
@@ -52,7 +52,7 @@
             android:textColor="#FFE0A94E"
             android:textSize="11.5sp"
             android:textStyle="bold"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
 
         <TextView
             android:id="@+id/tv_canchi"
@@ -62,13 +62,15 @@
             android:textColor="#B8FFFFFF"
             android:textSize="10sp"
             android:textStyle="italic"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
 
         <TextView
+            android:id="@+id/divider_line"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="6dp"
-            android:background="#26FFFFFF" />
+            android:background="#26FFFFFF"
+            android:fontFamily="serif" />
 
         <TextView
             android:id="@+id/tv_next_header"
@@ -80,7 +82,7 @@
             android:text="Sự kiện tiếp theo"
             android:textColor="#CCFFFFFF"
             android:textSize="9.5sp"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
 
         <TextView
             android:id="@+id/tv_event_1"
@@ -97,6 +99,6 @@
             android:text="• Chạm để mở Lịch Âm"
             android:textColor="#FFFFFF"
             android:textSize="10.5sp"
-            android:typeface="serif" />
+            android:fontFamily="serif" />
     </LinearLayout>
 </FrameLayout>

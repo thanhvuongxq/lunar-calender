@@ -25,6 +25,7 @@
             android:orientation="vertical">
 
             <LinearLayout
+                android:id="@+id/card_date"
                 android:layout_width="92dp"
                 android:layout_height="84dp"
                 android:background="@drawable/widget_inner_card"
@@ -96,6 +97,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_header_icons"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="📅  +"
@@ -104,6 +106,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/card_ev_1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -112,6 +115,7 @@
                 android:padding="6dp">
 
                 <TextView
+                    android:id="@+id/bar_ev_1"
                     android:layout_width="3dp"
                     android:layout_height="match_parent"
                     android:background="#FF7C5CFC" />
@@ -145,6 +149,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/card_ev_2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

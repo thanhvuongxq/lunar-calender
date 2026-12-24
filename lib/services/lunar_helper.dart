@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'vn_holidays.dart';
+
 class LunarDate {
   final int day;
   final int month;
@@ -136,7 +138,18 @@ class LunarHelper {
     return LunarDate(lunarDay, lunarMonth, lunarYear, isLeap);
   }
 
+  /// Tên ngày lễ / ngày nghỉ của [solar]: kết hợp ngày lễ truyền thống với
+  /// lịch nghỉ lễ, nghỉ bù, hoán đổi chính thức của Việt Nam ([VnHolidays]).
   static String? getLocalHoliday(DateTime solar, LunarDate lunar) {
+    final traditional = getTraditionalHoliday(solar, lunar);
+    final off = VnHolidays.dayOff(solar);
+    if (off == null) return traditional;
+    if (off.kind == DayOffKind.holiday) return traditional ?? off.name;
+    return traditional != null ? '$traditional • ${off.name}' : off.name;
+  }
+
+  /// Ngày lễ / kỷ niệm truyền thống (không gồm nghỉ bù).
+  static String? getTraditionalHoliday(DateTime solar, LunarDate lunar) {
     const solarHolidays = {
       '1/1': 'Tết Dương lịch',
       '14/2': 'Lễ Tình nhân',

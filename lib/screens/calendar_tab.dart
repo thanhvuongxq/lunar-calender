@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/calendar_models.dart';
 import '../services/lunar_helper.dart';
 import '../services/storage_service.dart';
+import '../services/vn_holidays.dart';
 import '../theme/app_theme.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/glass_card.dart';
@@ -12,8 +13,6 @@ class CalendarTab extends StatefulWidget {
   final AppSettings settings;
   final List<CalendarEvent> events;
   final List<TodoTask> tasks;
-  final Map<int, Map<String, String>> apiHolidaysByYear;
-  final bool loadingApi;
   final ValueChanged<DateTime> onSelectDate;
   final ValueChanged<DateTime> onMonthChanged;
   final VoidCallback onGoToday;
@@ -29,8 +28,6 @@ class CalendarTab extends StatefulWidget {
     required this.settings,
     required this.events,
     required this.tasks,
-    required this.apiHolidaysByYear,
-    required this.loadingApi,
     required this.onSelectDate,
     required this.onMonthChanged,
     required this.onGoToday,
@@ -98,10 +95,7 @@ class _CalendarTabState extends State<CalendarTab> {
   }
 
   String? _holidayFor(DateTime date, LunarDate lunar) {
-    final local = LunarHelper.getLocalHoliday(date, lunar);
-    final api =
-        widget.apiHolidaysByYear[date.year]?[StorageService.formatIso(date)];
-    return local ?? api;
+    return LunarHelper.getLocalHoliday(date, lunar);
   }
 
   String? _specialDayReason(DateTime date, LunarDate lunar) {
@@ -279,12 +273,15 @@ class _CalendarTabState extends State<CalendarTab> {
 
         final cellEvents = widget.events.where((e) => e.dateIso == iso).toList();
         final holiday = _holidayFor(date, lunar);
+        final dayOff = VnHolidays.dayOff(date);
+        final makeup = VnHolidays.makeupWorkday(date);
         final isSpecialDay =
             holiday != null || lunar.day == 1 || lunar.day == 15;
         final showGoldRing = widget.settings.showGoldHighlightForSpecialDays &&
             inMonth &&
             isSpecialDay &&
             !isSelected;
+        final isRedDay = dayOff != null || date.weekday == DateTime.sunday;
 
         return GestureDetector(
           onTap: () => widget.onSelectDate(date),
@@ -292,7 +289,9 @@ class _CalendarTabState extends State<CalendarTab> {
             decoration: BoxDecoration(
               color: isSelected
                   ? AppThemeHelper.accentPurple
-                  : Colors.transparent,
+                  : (inMonth && dayOff != null
+                      ? Colors.redAccent.withValues(alpha: 0.14)
+                      : Colors.transparent),
               borderRadius: BorderRadius.circular(12),
               border: isSelected
                   ? null
@@ -309,8 +308,32 @@ class _CalendarTabState extends State<CalendarTab> {
                             )
                           : null)),
             ),
-            child: Column(
+            child: Stack(
+              children: [
+                if (inMonth && (dayOff != null || makeup != null))
+                  Positioned(
+                    top: 1,
+                    right: 2,
+                    child: Text(
+                      dayOff != null
+                          ? (dayOff.kind == DayOffKind.holiday ? 'Nghỉ' : 'Bù')
+                          : 'Làm',
+                      style: TextStyle(
+                        fontSize: 7,
+                        height: 1,
+                        fontWeight: FontWeight.bold,
+                        color: isSelected
+                            ? Colors.white
+                            : (dayOff != null
+                                ? Colors.redAccent.shade200
+                                : Colors.lightBlueAccent),
+                      ),
+                    ),
+                  ),
+                Center(
+                  child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '${date.day}',
@@ -321,7 +344,7 @@ class _CalendarTabState extends State<CalendarTab> {
                         ? subTextColor.withValues(alpha: 0.32)
                         : (isSelected
                             ? Colors.white
-                            : (date.weekday == DateTime.sunday
+                            : (isRedDay
                                 ? Colors.redAccent.shade200
                                 : textColor)),
                   ),
@@ -372,6 +395,9 @@ class _CalendarTabState extends State<CalendarTab> {
                     ),
                 ],
               ],
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -398,6 +424,12 @@ class _CalendarTabState extends State<CalendarTab> {
           ..sort((a, b) => a.startTime.compareTo(b.startTime));
     final specialReason =
         _specialDayReason(widget.selectedDate, selectedLunar);
+    final selectedOff = VnHolidays.dayOff(widget.selectedDate);
+    final selectedMakeup = VnHolidays.makeupWorkday(widget.selectedDate);
+    final String? offLine = selectedOff != null
+        ? '${selectedOff.tag} • Theo lịch nghỉ chính thức của Nhà nước'
+        : (selectedMakeup != null ? 'Ngày đi làm bù • $selectedMakeup' : null);
+    final hasInfoCard = specialReason != null || offLine != null;
 
     return SafeArea(
       bottom: false,
@@ -413,30 +445,14 @@ class _CalendarTabState extends State<CalendarTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Tháng ${widget.currentMonth.month}, ${widget.currentMonth.year}',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.bold,
-                                color: textColor,
-                              ),
-                            ),
-                          ),
-                          if (widget.loadingApi)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: SizedBox(
-                                width: 12,
-                                height: 12,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            ),
-                        ],
+                      Text(
+                        'Tháng ${widget.currentMonth.month}, ${widget.currentMonth.year}',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -654,31 +670,64 @@ class _CalendarTabState extends State<CalendarTab> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
               children: [
-                if (specialReason != null)
+                if (hasInfoCard)
                   GlassCard(
                     isDark: isDark,
                     margin: const EdgeInsets.only(bottom: 10),
-                    leftAccentColor: AppThemeHelper.accentGold,
+                    leftAccentColor: selectedOff != null
+                        ? Colors.redAccent
+                        : (selectedMakeup != null && specialReason == null
+                            ? Colors.lightBlueAccent
+                            : AppThemeHelper.accentGold),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     child: Row(
                       children: [
-                        const Icon(Icons.auto_awesome_rounded,
-                            color: AppThemeHelper.accentGold, size: 20),
+                        Icon(
+                            selectedOff != null
+                                ? Icons.beach_access_rounded
+                                : (selectedMakeup != null &&
+                                        specialReason == null
+                                    ? Icons.work_outline_rounded
+                                    : Icons.auto_awesome_rounded),
+                            color: selectedOff != null
+                                ? Colors.redAccent
+                                : (selectedMakeup != null &&
+                                        specialReason == null
+                                    ? Colors.lightBlueAccent
+                                    : AppThemeHelper.accentGold),
+                            size: 20),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            specialReason,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: textColor,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                specialReason ?? 'Ngày đi làm bù',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: textColor,
+                                ),
+                              ),
+                              if (offLine != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  offLine,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: selectedOff != null
+                                        ? Colors.redAccent.shade100
+                                        : subTextColor,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                if (dayEvents.isEmpty && specialReason == null)
+                if (dayEvents.isEmpty && !hasInfoCard)
                   GlassCard(
                     isDark: isDark,
                     padding: const EdgeInsets.symmetric(

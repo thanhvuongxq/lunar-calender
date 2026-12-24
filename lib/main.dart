@@ -5,7 +5,6 @@ import 'screens/notifications_tab.dart';
 import 'screens/profile_tab.dart';
 import 'screens/stats_tab.dart';
 import 'screens/tasks_tab.dart';
-import 'services/holiday_api.dart';
 import 'services/notification_service.dart';
 import 'services/storage_service.dart';
 import 'services/widget_service.dart';
@@ -25,7 +24,7 @@ class LichAmApp extends StatefulWidget {
   State<LichAmApp> createState() => _LichAmAppState();
 }
 
-class _LichAmAppState extends State<LichAmApp> {
+class _LichAmAppState extends State<LichAmApp> with WidgetsBindingObserver {
   int _tabIndex = 0;
   DateTime _currentMonth =
       DateTime(DateTime.now().year, DateTime.now().month);
@@ -36,13 +35,29 @@ class _LichAmAppState extends State<LichAmApp> {
   List<CalendarEvent> _events = [];
   List<TodoTask> _tasks = [];
   List<CountdownItem> _countdowns = [];
-  final Map<int, Map<String, String>> _apiHolidaysByYear = {};
-  bool _loadingApi = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Mỗi lần quay lại app (vd. sang ngày mới) → đồng bộ lại widget ngoài màn hình.
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.paused) {
+      WidgetService.updateAllWidgets(
+          events: _events, tasks: _tasks, style: _widgetStyle);
+      if (state == AppLifecycleState.resumed && mounted) setState(() {});
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -59,7 +74,6 @@ class _LichAmAppState extends State<LichAmApp> {
       _tasks = tasks;
       _countdowns = countdowns;
     });
-    _loadHolidaysForYear(_currentMonth.year);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 600), () async {
         try {
@@ -71,19 +85,6 @@ class _LichAmAppState extends State<LichAmApp> {
               events: events, tasks: tasks, style: widgetStyle);
         } catch (_) {}
       });
-    });
-  }
-
-  Future<void> _loadHolidaysForYear(int year) async {
-    if (_apiHolidaysByYear.containsKey(year)) return;
-    setState(() => _loadingApi = true);
-    final fetched = await HolidayApi.fetchPublicHolidays(year);
-    if (!mounted) return;
-    setState(() {
-      if (fetched != null) {
-        _apiHolidaysByYear[year] = fetched;
-      }
-      _loadingApi = false;
     });
   }
 
@@ -213,18 +214,14 @@ class _LichAmAppState extends State<LichAmApp> {
                     settings: _settings,
                     events: _events,
                     tasks: _tasks,
-                    apiHolidaysByYear: _apiHolidaysByYear,
-                    loadingApi: _loadingApi,
                     onSelectDate: (d) {
                       setState(() {
                         _selectedDate = d;
                         _currentMonth = DateTime(d.year, d.month);
                       });
-                      _loadHolidaysForYear(d.year);
                     },
                     onMonthChanged: (m) {
                       setState(() => _currentMonth = m);
-                      _loadHolidaysForYear(m.year);
                     },
                     onGoToday: () {
                       final now = DateTime.now();
@@ -232,7 +229,6 @@ class _LichAmAppState extends State<LichAmApp> {
                         _selectedDate = now;
                         _currentMonth = DateTime(now.year, now.month);
                       });
-                      _loadHolidaysForYear(now.year);
                     },
                     onOpenWallpaper: () => showWallpaperPickerSheet(
                       context: innerContext,
@@ -273,6 +269,8 @@ class _LichAmAppState extends State<LichAmApp> {
                   ProfileTab(
                     settings: _settings,
                     widgetStyle: _widgetStyle,
+                    events: _events,
+                    tasks: _tasks,
                     onUpdateSettings: _updateSettings,
                     onUpdateWidgetStyle: _updateWidgetStyle,
                     onOpenWallpaper: () => showWallpaperPickerSheet(

@@ -3,6 +3,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/calendar_models.dart';
 import 'lunar_helper.dart';
+import 'vn_holidays.dart';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
@@ -124,13 +125,18 @@ class NotificationService {
         final d = start.add(Duration(days: i));
         final lunar = LunarHelper.solarToLunar(d.day, d.month, d.year);
         final holiday = LunarHelper.getLocalHoliday(d, lunar);
+        final makeup = VnHolidays.makeupWorkday(d);
         final isMung1OrRam = lunar.day == 1 || lunar.day == 15;
 
         String? title;
         String? body;
         if (settings.notifyHolidays && holiday != null) {
-          title = 'Hôm nay là $holiday';
+          final off = VnHolidays.dayOff(d);
+          title = off != null ? '${off.tag}: $holiday' : 'Hôm nay là $holiday';
           body = 'Dương lịch ${d.day}/${d.month} • Âm lịch ${lunar.fullLabel}';
+        } else if (settings.notifyHolidays && makeup != null) {
+          title = 'Hôm nay là ngày đi làm bù';
+          body = makeup;
         } else if (settings.notifyLunarSpecialDays && isMung1OrRam) {
           title = lunar.day == 1
               ? 'Hôm nay là Mùng 1 tháng ${lunar.month} Âm lịch'
